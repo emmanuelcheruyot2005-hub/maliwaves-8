@@ -99,7 +99,6 @@ body.dark .switchBar button{background:#222;color:white;border-color:#333}
     </div>
   </div>
 </header>
-<!-- 2. Deposit / Withdraw on top, then Switch, then Balance BELOW them -->
 <div id="topActions" class="topActions hiddenBeforeLogin">
   <button style="background:#00b96e;" onclick="openDeposit()">+ Deposit</button>
   <button style="background:#f43f5e;" onclick="openWithdraw()">- Withdraw</button>
@@ -121,10 +120,13 @@ body.dark .switchBar button{background:#222;color:white;border-color:#333}
 <div id="withdrawModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:320px;color:black;"><h3>- Withdraw (KES) - Real Acc</h3><p>Real Balance: <b id="withBalance">KES 0.00</b></p><label style="font-size:13px;color:#333;">Select Payment Method</label><select id="withdrawMethod"><option value="">-- Select from --</option><option value="mpesa">M-Pesa</option><option value="airtel">Airtel Money</option><option value="bank">Bank Transfer</option></select><input id="withdrawAmount" type="number" placeholder="Enter amount in KES"><button onclick="doWithdraw()" style="width:100%;padding:12px;background:#f43f5e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Withdraw</button><button onclick="closeWithdraw()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
 <script>
 let demoBalance=10000, realBalance=0, currentAccount='demo', currentUser="", savedUser=null, wavePoints=[], lastVal=0.8, isDark=false, pnl=0;
+try{let su=localStorage.getItem('maliwaves_user');if(su){savedUser=JSON.parse(su);}let bal=localStorage.getItem('maliwaves_balances');if(bal){let b=JSON.parse(bal);demoBalance=b.demoBalance||10000;realBalance=b.realBalance||0;pnl=b.pnl||0;}}catch(e){}
+function saveUser(){try{if(savedUser)localStorage.setItem('maliwaves_user',JSON.stringify(savedUser));}catch(e){}}
+function saveBalances(){try{localStorage.setItem('maliwaves_balances',JSON.stringify({demoBalance:demoBalance,realBalance:realBalance,pnl:pnl}));}catch(e){}}
 function toggleMode(){isDark=!isDark;document.body.classList.toggle('dark',isDark);}
 function fmt(n){return 'KES '+n.toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function getBalance(){return currentAccount==='demo'?demoBalance:realBalance;}
-function setBalance(v){if(currentAccount==='demo')demoBalance=v;else realBalance=v;}
+function setBalance(v){if(currentAccount==='demo')demoBalance=v;else realBalance=v;saveBalances();}
 function toggleProfile(){let d=document.getElementById('profileDropdown');d.style.display=d.style.display==='block'?'none':'block';}
 function openSignup(){document.getElementById('signupModal').style.display='flex';}
 function closeSignup(){document.getElementById('signupModal').style.display='none';}
@@ -138,7 +140,7 @@ function updateUIForLogin(isLoggedIn){
   let si=document.getElementById('signInBtn'); if(si) si.style.display=isLoggedIn?'none':'inline-block';
   if(isLoggedIn){ let hi=document.createElement('span'); }
 }
-function doLogin(){let c=document.getElementById('loginContact').value.trim();let p=document.getElementById('loginPassword').value;if(!c||!p){alert('Enter email/phone and password');return;}if(!savedUser){alert('No account found. Create free account first.');closeLogin();openSignup();return;}if(c!==savedUser.contact){alert('No account with this email/phone');return;}if(p!==savedUser.password){alert('Wrong password');return;}loginSuccess(savedUser);closeLogin();}
+function doLogin(){let c=document.getElementById('loginContact').value.trim();let p=document.getElementById('loginPassword').value;if(!c||!p){alert('Enter email/phone and password');return;}if(!savedUser){alert('No account found. Create free account first.');closeLogin();openSignup();return;}if(c!==savedUser.contact){alert('No account with this email/phone');return;}if(p!==savedUser.password){alert('Wrong password');return;}try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}loginSuccess(savedUser);closeLogin();}
 function loginSuccess(user){
   currentUser=user.username;
   let si=document.getElementById('signInBtn'); si.innerText='Hi, '+user.username; si.style.display='inline-block'; si.style.background='#e6f9ee'; si.style.color='#00b96e'; si.style.border='1px solid #a7f3d0'; si.onclick=function(){toggleProfile();};
@@ -146,12 +148,12 @@ function loginSuccess(user){
   let su=document.getElementById('signupTopBtn'); if(su) su.style.display='none';
   updateUIForLogin(true);updateBalance();updateSwitchBtn();
 }
-function logout(){currentUser="";let si=document.getElementById('signInBtn'); si.innerText='Sign in'; si.style.display='inline-block'; si.style.background='white'; si.style.color='#111'; si.style.border='1px solid #ddd'; si.onclick=function(){openLogin();}; let su=document.getElementById('signupTopBtn'); if(su) su.style.display='inline-block'; document.getElementById('welcomeText').innerText='';document.getElementById('profileEmpty').style.display='block';document.getElementById('profileContent').style.display='none';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='block';document.getElementById('profileDropdown').style.display='none';updateUIForLogin(false);}
+function logout(){currentUser="";try{localStorage.removeItem('maliwaves_session');}catch(e){}let si=document.getElementById('signInBtn'); si.innerText='Sign in'; si.style.display='inline-block'; si.style.background='white'; si.style.color='#111'; si.style.border='1px solid #ddd'; si.onclick=function(){openLogin();}; let su=document.getElementById('signupTopBtn'); if(su) su.style.display='inline-block'; document.getElementById('welcomeText').innerText='';document.getElementById('profileEmpty').style.display='block';document.getElementById('profileContent').style.display='none';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='block';document.getElementById('profileDropdown').style.display='none';updateUIForLogin(false);}
 function useEmail(){let i=document.getElementById('contactInput');i.type='email';i.placeholder='Enter your email';}
 function usePhone(){let i=document.getElementById('contactInput');i.type='tel';i.placeholder='e.g. 0712 345 678';}
 function checkPassword(){let p=document.getElementById('passwordInput').value;let s=0;if(p.length>=8)s+=25;if(/[A-Z]/.test(p))s+=25;if(/[0-9]/.test(p))s+=25;if(/[^A-Za-z0-9]/.test(p))s+=25;let f=document.getElementById('strengthFill');f.style.width=s+'%';f.style.background=s<50?'red':s<75?'orange':'green';document.getElementById('strengthText').innerText=s<50?'Weak password':s<75?'Good - add symbol / capital':'Strong password ✓';}
-function createAccount(){let c=document.getElementById('contactInput').value.trim();let u=document.getElementById('usernameInput').value.trim();let p=document.getElementById('passwordInput').value;if(!c){alert('Please enter email or phone');return;}if(!u){alert('Please choose a username');return;}if(p.length<8){alert('Password must be 8+ characters');return;}savedUser={contact:c,username:u,password:p};loginSuccess(savedUser);closeSignup();alert('Account created! Welcome '+u);}
-function updateBalance(){document.getElementById('balanceText').innerText=fmt(getBalance());document.getElementById('profileDemoBalance').innerText=fmt(demoBalance);document.getElementById('profileRealBalance').innerText=fmt(realBalance);document.getElementById('depBalance').innerText=fmt(realBalance);document.getElementById('withBalance').innerText=fmt(realBalance);document.getElementById('accLabel').innerText=currentAccount.toUpperCase();}
+function createAccount(){let c=document.getElementById('contactInput').value.trim();let u=document.getElementById('usernameInput').value.trim();let p=document.getElementById('passwordInput').value;if(!c){alert('Please enter email or phone');return;}if(!u){alert('Please choose a username');return;}if(p.length<8){alert('Password must be 8+ characters');return;}savedUser={contact:c,username:u,password:p};saveUser();try{localStorage.setItem('maliwaves_session',c);}catch(e){}loginSuccess(savedUser);closeSignup();alert('Account created! Welcome '+u);}
+function updateBalance(){document.getElementById('balanceText').innerText=fmt(getBalance());document.getElementById('profileDemoBalance').innerText=fmt(demoBalance);document.getElementById('profileRealBalance').innerText=fmt(realBalance);document.getElementById('depBalance').innerText=fmt(realBalance);document.getElementById('withBalance').innerText=fmt(realBalance);document.getElementById('accLabel').innerText=currentAccount.toUpperCase();saveBalances();document.getElementById('pnlText').innerText=pnl.toFixed(2);}
 function resetDemo(){demoBalance=10000;updateBalance();}
 function switchAccount(t){currentAccount=t;document.getElementById('demoBtn').classList.toggle('active',t==='demo');document.getElementById('realBtn').classList.toggle('active',t==='real');updateBalance();updateSwitchBtn();}
 function toggleAccount(){ switchAccount(currentAccount==='demo'?'real':'demo'); }
@@ -176,7 +178,7 @@ function closeWithdraw(){document.getElementById('withdrawModal').style.display=
 function doWithdraw(){let method=document.getElementById('withdrawMethod').value;if(!method){alert('Please select payment method');return;}let amt=parseFloat(document.getElementById('withdrawAmount').value);if(!amt||amt<=0){alert('Enter valid amount');return;}if(amt>realBalance){alert('Not enough Real balance');return;}realBalance-=amt;updateBalance();closeWithdraw();}
 function setStake(v,btn){document.getElementById('stakeAmount').value=v;document.querySelectorAll('.stakeRow button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');}
 function showTradePopup(win,dir,amount){let pop=document.getElementById('tradePopup');if(win){pop.style.background='#00b96e';pop.innerHTML='✅ WIN!<br>'+dir+'<br>+'+fmt(amount);}else{pop.style.background='#f43f5e';pop.innerHTML='❌ LOSS!<br>'+dir+'<br>-'+fmt(amount);}pop.style.color='white';pop.style.display='block';clearTimeout(pop._t);pop._t=setTimeout(()=>{pop.style.display='none';},3500);}
-function placeTrade(dir){if(!currentUser){alert('Create account first to trade');openSignup();return;}let stake=parseFloat(document.getElementById('stakeAmount').value);if(!stake||stake<=0){alert('Enter stake');return;}if(stake>getBalance()){alert('Not enough balance: '+fmt(getBalance()));return;}let win=Math.random()>0.5;let profit=Math.round(stake*0.9);let r=document.getElementById('tradeResult');if(win){setBalance(getBalance()+profit);pnl+=profit;r.style.color='#00b96e';r.innerText='✅ WIN! '+dir+' +'+fmt(profit);showTradePopup(true,dir,profit);}else{setBalance(getBalance()-stake);pnl-=stake;r.style.color='#f43f5e';r.innerText='❌ LOSS! '+dir+' -'+fmt(stake);showTradePopup(false,dir,stick);}document.getElementById('pnlText').innerText=pnl.toFixed(2);updateBalance();}
+function placeTrade(dir){if(!currentUser){alert('Create account first to trade');openSignup();return;}let stake=parseFloat(document.getElementById('stakeAmount').value);if(!stake||stake<=0){alert('Enter stake');return;}if(stake>getBalance()){alert('Not enough balance: '+fmt(getBalance()));return;}let win=Math.random()>0.5;let profit=Math.round(stake*0.9);let r=document.getElementById('tradeResult');if(win){setBalance(getBalance()+profit);pnl+=profit;r.style.color='#00b96e';r.innerText='✅ WIN! '+dir+' +'+fmt(profit);showTradePopup(true,dir,profit);}else{setBalance(getBalance()-stake);pnl-=stake;r.style.color='#f43f5e';r.innerText='❌ LOSS! '+dir+' -'+fmt(stake);showTradePopup(false,dir,stake);}document.getElementById('pnlText').innerText=pnl.toFixed(2);updateBalance();}
 function changeTime(t,btnId){document.querySelectorAll('.timeBtns button').forEach(b=>b.classList.remove('active'));document.getElementById(btnId).classList.add('active');}
 ['signupModal','loginModal','depositModal','withdrawModal'].forEach(id=>{let m=document.getElementById(id);if(m) m.addEventListener('click',function(e){ if(e.target===m) m.style.display='none'; });});
 document.addEventListener('click',function(e){let dd=document.getElementById('profileDropdown');if(dd && dd.style.display==='block' && !e.target.closest('.profileBtn') && !dd.contains(e.target)) dd.style.display='none';});
@@ -252,6 +254,7 @@ function drawChart(){
   let tp=document.getElementById('topPct');tp.innerText=pct;tp.style.background=bg;tp.style.color=col;
 }
 initWave();updateBalance();updateUIForLogin(false);updateSwitchBtn();drawChart();
+try{let sess=localStorage.getItem('maliwaves_session');if(sess && savedUser && sess===savedUser.contact){loginSuccess(savedUser);}}catch(e){}
 setInterval(drawChart,160);
 </script>
 </body>
