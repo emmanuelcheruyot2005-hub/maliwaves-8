@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maliwaves</title>
+<style>
+body{margin:0;background:#f8fafc;color:#111;font-family:Arial,sans-serif}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 15px;background:white;border-bottom:1px solid #eee}
+.logo{font-weight:900;font-size:20px} .logo span{color:#00b96e}
+.topbtn{padding:7px 12px;border-radius:20px;border:1px solid #ddd;background:white;cursor:pointer;font-weight:bold}
+.signupBtn{background:#00b96e;color:white;border:none;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer}
+.plusBtn{background:#00b96e;color:white;border:none;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer}
+.minusBtn{background:#f43f5e;color:white;border:none;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer}
+.modeBtn{background:#111;color:white;border:none;padding:7px 10px;border-radius:20px;font-weight:bold;cursor:pointer}
+.profileBtn{background:#00b96e;color:white;border:none;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer}
+.main{padding:10px 12px}
+.balanceBar{padding:10px 12px;background:#f8fafc}
+.balanceBox{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:white;border:1px solid #e5e7eb;border-radius:12px;padding:9px 13px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.balanceLeft{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.balanceLeft b{font-size:15px;white-space:nowrap}
+.topRate{padding:10px 15px 0;background:white;display:flex;gap:8px;align-items:center}
+.topRate b{font-size:24px;color:#f43f5e}
+.topRate span{background:#ffe4e6;color:#f43f5e;font-size:11px;padding:3px 6px;border-radius:6px;font-weight:700}
+.timeRow{display:flex;justify-content:space-between;align-items:center;background:white;padding:10px 15px;flex-wrap:wrap;gap:8px}
+.timeBtns{display:flex;gap:6px}
+.timeBtns button{padding:6px 12px;border-radius:15px;border:1px solid #ddd;background:white;cursor:pointer}
+.timeBtns button.active{background:#d1fae5;color:#065f46;border-color:#a7f3d0;font-weight:800}
+.rateBox{border:1px solid #ddd;padding:5px 8px;border-radius:8px;background:white;font-size:13px}
+.chartCard{background:white;margin:10px 12px;border-radius:14px;padding:10px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+canvas{width:100%;height:330px;display:block;background:white}
+.tradePopup{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:16px 22px;border-radius:14px;font-weight:900;font-size:18px;text-align:center;display:none;z-index:10;box-shadow:0 5px 20px rgba(0,0,0,0.3);min-width:220px}
+.tradeCard{background:white;margin:0 12px 12px;border-radius:14px;padding:14px}
+.stakeRow{display:flex;gap:8px;margin-top:8px}
+.stakeRow input{flex:1.2;padding:12px;border:1px solid #ddd;border-radius:10px;font-weight:700;min-width:0}
+.stakeRow button{flex:1;padding:12px;border:1px solid #ddd;border-radius:10px;background:white;font-weight:700;cursor:pointer}
+.stakeRow button.active{background:#e6f9ee;border-color:#00b96e;color:#00b96e}
+.durationRow{display:flex;justify-content:space-between;padding:12px 2px;font-size:13px;color:#666}
+.durationRow b{color:#111}
+.buySell{display:flex;gap:10px}
+.buySell button{flex:1;padding:16px;border:none;border-radius:12px;color:white;font-size:18px;font-weight:900;cursor:pointer}
+.buy{background:#00b96e}.sell{background:#f43f5e}
+.bottom{padding:15px;text-align:center}
+.bigBtn{width:100%;max-width:420px;padding:15px;background:#00b96e;color:white;border:none;border-radius:10px;font-size:17px;font-weight:bold;cursor:pointer}
+.profileDropdown{position:absolute;top:55px;right:10px;background:white;border:1px solid #ddd;border-radius:12px;padding:15px;width:260px;box-shadow:0 5px 20px rgba(0,0,0,0.15);display:none;z-index:100;color:#111}
+.actionBtn{flex:1;padding:10px;border:none;border-radius:10px;font-weight:bold;cursor:pointer;color:white}
+input,select{width:100%;padding:11px;margin-bottom:10px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;background:white;color:#111}
+.accToggle{display:flex;gap:6px;background:#f1f1f1;padding:4px;border-radius:20px}
+.accToggle button{padding:7px 14px;border:none;border-radius:15px;cursor:pointer;font-weight:bold;background:transparent;color:#111}
+.accToggle button.active{background:#111;color:white}
+.hiddenBeforeLogin{display:none!important}
+.lockedMsg{background:#fff7ed;border:1px solid #fed7aa;padding:12px;border-radius:10px;margin:0 12px 12px;text-align:center;font-size:14px}
+.topActions{display:flex;gap:8px;padding:10px 12px 0;background:white;flex-wrap:wrap}
+.topActions button{flex:1;padding:11px;border:none;border-radius:10px;font-weight:bold;cursor:pointer;color:white;font-size:15px}
+.switchBar{display:flex;gap:8px;padding:8px 12px 0;background:white;flex-wrap:wrap}
+.switchBar button{flex:1;padding:10px;border-radius:10px;font-weight:bold;cursor:pointer;border:1px solid #ddd;background:white}
+body.dark{background:#0f0f0f;color:white}
+body.dark header,body.dark .topRate,body.dark .timeRow,body.dark .chartCard,body.dark .tradeCard{background:#0f0f0f;border-color:#222}
+body.dark .topbtn,body.dark .timeBtns button,body.dark .stakeRow button,body.dark .rateBox{background:#222;color:white;border-color:#333}
+body.dark canvas{background:#0f0f0f}
+body.dark .balanceBar{background:#0f0f0f}
+body.dark .balanceBox{background:#1a1a1a;border-color:#333}
+body.dark .accToggle{background:#222}
+body.dark .accToggle button{color:white}
+body.dark .accToggle button.active{background:white;color:black}
+body.dark input,body.dark select{background:#222;color:white;border-color:#333}
+body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
+body.dark .topActions,body.dark .switchBar{background:#0f0f0f}
+body.dark .switchBar button{background:#222;color:white;border-color:#333}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Mali<span>waves</span></div>
+  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;position:relative;">
+    <button class="modeBtn" onclick="toggleMode()">🌙</button>
+    <button id="signupTopBtn" class="signupBtn" onclick="openSignup()">Sign Up</button>
+    <button class="topbtn" id="signInBtn" onclick="openLogin()">Sign in</button>
+    <button class="profileBtn" onclick="toggleProfile()">☰</button>
+    <div id="profileDropdown" class="profileDropdown">
+      <h3 style="margin:0;">☰ Menu</h3>
+      <p id="profileEmpty" style="color:#666;font-size:13px;">Not logged in.<br>Please create account or sign in.</p>
+      <div id="profileContent" style="display:none;">
+        <div style="background:#f8fafc;padding:10px;border-radius:10px;margin:10px 0;">
+          <b style="font-size:14px;">👤 Acc Info</b><br>
+          <span style="font-size:13px;color:#555;">Username: <b id="profileUsername">-</b><br>Contact: <span id="profileContact">-</span><br>Email / Number: <span id="profileEmail">-</span><br>Demo: <b id="profileDemoBalance">KES 10,000.00</b><br>Real: <b id="profileRealBalance">KES 0.00</b></span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="actionBtn" style="background:#00b96e;" onclick="openDeposit()">Deposit</button>
+          <button class="actionBtn" style="background:#f43f5e;" onclick="openWithdraw()">Withdraw</button>
+        </div>
+        <button onclick="resetDemo()" style="width:100%;margin-top:8px;padding:8px;background:#f1f1f1;border:none;border-radius:8px;cursor:pointer;">Reset Demo to KES 10,000</button>
+        <button onclick="logout()" style="width:100%;margin-top:8px;padding:8px;background:#111;color:white;border:none;border-radius:8px;cursor:pointer;">Log Out</button>
+      </div>
+      <div id="profileLoggedOutBtns" style="margin-top:10px;">
+        <button onclick="openSignup()" style="width:100%;padding:10px;background:#00b96e;color:white;border:none;border-radius:8px;font-weight:bold;cursor:pointer;margin-bottom:6px;">Create Account</button>
+        <button onclick="openLogin()" style="width:100%;padding:10px;background:#111;color:white;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Sign In</button>
+      </div>
+    </div>
+  </div>
+</header>
+<!-- 2. Deposit / Withdraw on top, then Switch, then Balance BELOW them -->
+<div id="topActions" class="topActions hiddenBeforeLogin">
+  <button style="background:#00b96e;" onclick="openDeposit()">+ Deposit</button>
+  <button style="background:#f43f5e;" onclick="openWithdraw()">- Withdraw</button>
+</div>
+<div id="switchBar" class="switchBar hiddenBeforeLogin">
+  <button id="switchAccBtn" onclick="toggleAccount()">Switch to Real Acc →</button>
+</div>
+<div id="balanceBar" class="balanceBar hiddenBeforeLogin"><div class="balanceBox"><div class="balanceLeft"><span style="color:#666;font-size:13px;">Balance</span><b id="balanceText">KES 10,000.00</b><span id="accLabel" style="font-size:11px;background:#00b96e;color:white;padding:3px 8px;border-radius:10px;font-weight:bold;">DEMO</span></div></div></div>
+<div class="topRate"><b id="topRate">-0.6134</b><span id="topPct">-61.34%</span></div>
+<div class="timeRow"><div class="timeBtns"><button id="btn30s" onclick="changeTime('30s','btn30s')">30s</button><button id="btn1m" onclick="changeTime('1m','btn1m')">1m</button><button id="btn2m" class="active" onclick="changeTime('2m','btn2m')">2m</button><button id="btn5m" onclick="changeTime('5m','btn5m')">5m</button></div><div class="rateBox">Rate: <b id="rateText" style="color:#f43f5e;">-0.6134</b></div></div>
+<div class="main"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><div id="accToggleWrap" class="accToggle hiddenBeforeLogin"><button id="demoBtn" class="active" onclick="switchAccount('demo')">Demo Acc</button><button id="realBtn" onclick="switchAccount('real')">Real Acc</button></div><div id="welcomeText" style="font-size:13px;color:#666;"></div></div></div>
+<div class="chartCard"><div style="position:relative;"><canvas id="chart"></canvas><div id="tradePopup" class="tradePopup"></div></div><p style="font-size:13px;color:#666;margin:6px 0 0;">Volatility 100 (1s) Index</p></div>
+<div id="lockedMsg" class="lockedMsg">🔒 Create a free account to unlock trading, Demo & Real balances.<br><button onclick="openSignup()" style="margin-top:8px;padding:10px 18px;background:#00b96e;color:white;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Create free account →</button></div>
+<div id="tradeCard" class="tradeCard hiddenBeforeLogin"><label style="font-size:13px;color:#333;">Stake Amount (KES)</label><div class="stakeRow"><input id="stakeAmount" type="number" value="100"><button onclick="setStake(500,this)">500</button><button onclick="setStake(1000,this)">1,000</button><button onclick="setStake(2500,this)">2,500</button></div><div class="durationRow"><div>🕒 DURATION &nbsp;<b>3</b></div><div>P&L KES &nbsp;<b id="pnlText">0.00</b></div></div><div class="buySell"><button class="buy" onclick="placeTrade('BUY')">BUY</button><button class="sell" onclick="placeTrade('SELL')">SELL</button></div><p id="tradeResult" style="font-weight:bold;text-align:center;margin:10px 0 0;"></p></div>
+<div class="bottom" id="bottomSignup"><button class="bigBtn" onclick="openSignup()">Create free account →</button><p style="font-size:14px;">Already have an account? <a href="#" onclick="openLogin();return false;" style="color:#00b96e;font-weight:bold;">Sign in</a></p></div>
+<div id="signupModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;color:black;padding:25px;border-radius:15px;width:90%;max-width:360px;"><h2 style="margin:0;">Create Account</h2><p style="font-size:13px;color:#666;">Join Maliwaves - Demo starts with KES 10,000</p><div style="display:flex;gap:10px;margin-bottom:15px;"><button onclick="useEmail()" id="emailBtn" style="flex:1;padding:9px;background:#111;color:white;border:none;border-radius:8px;">Email</button><button onclick="usePhone()" id="phoneBtn" style="flex:1;padding:9px;background:#eee;border:none;border-radius:8px;">Phone Number</button></div><input id="contactInput" placeholder="Enter your email" type="email"><input id="usernameInput" placeholder="Choose username e.g. kelvin254"><input id="passwordInput" oninput="checkPassword()" placeholder="Create strong password" type="password"><div style="height:6px;background:#eee;border-radius:5px;margin-top:10px;"><div id="strengthFill" style="height:100%;width:0%;background:red;border-radius:5px;"></div></div><p id="strengthText" style="font-size:12px;color:#666;">Use 8+ characters, capital, number & symbol</p><button onclick="createAccount()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;margin-top:5px;">Create Account</button><button onclick="closeSignup()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
+<div id="loginModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;color:black;padding:25px;border-radius:15px;width:90%;max-width:360px;"><h2 style="margin:0;">Sign In</h2><p style="font-size:13px;color:#666;">Welcome back to Maliwaves</p><input id="loginContact" placeholder="Enter your email" type="email"><input id="loginPassword" placeholder="Enter your password" type="password"><button onclick="doLogin()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;">Log In</button><button onclick="closeLogin()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
+<div id="depositModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:360px;color:black;"><h3>+ Deposit (KES) - Real Acc</h3><p>Real Balance: <b id="depBalance">KES 0.00</b></p><label style="font-size:13px;color:#333;">Select Payment Method</label><select id="depositMethod" onchange="updateDepositInfo()"><option value="">-- Select from --</option><option value="mpesa">M-Pesa</option><option value="airtel">Airtel Money</option><option value="bank">Bank Transfer</option><option value="card">Card (Visa / Mastercard)</option></select><div id="depositInfo" style="background:#f8fafc;padding:10px;border-radius:8px;font-size:13px;color:#555;margin-bottom:10px;">Select a payment method above to see steps.</div><input id="depositAmount" type="number" placeholder="Enter amount in KES e.g. 500"><input id="depositPhone" placeholder="Phone number e.g. 0712 345 678"><button onclick="doDeposit()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Deposit</button><button onclick="closeDeposit()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
+<div id="withdrawModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:320px;color:black;"><h3>- Withdraw (KES) - Real Acc</h3><p>Real Balance: <b id="withBalance">KES 0.00</b></p><label style="font-size:13px;color:#333;">Select Payment Method</label><select id="withdrawMethod"><option value="">-- Select from --</option><option value="mpesa">M-Pesa</option><option value="airtel">Airtel Money</option><option value="bank">Bank Transfer</option></select><input id="withdrawAmount" type="number" placeholder="Enter amount in KES"><button onclick="doWithdraw()" style="width:100%;padding:12px;background:#f43f5e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Withdraw</button><button onclick="closeWithdraw()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
+<script>
+let demoBalance=10000, realBalance=0, currentAccount='demo', currentUser="", savedUser=null, wavePoints=[], lastVal=0.8, isDark=false, pnl=0;
+function toggleMode(){isDark=!isDark;document.body.classList.toggle('dark',isDark);}
+function fmt(n){return 'KES '+n.toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function getBalance(){return currentAccount==='demo'?demoBalance:realBalance;}
+function setBalance(v){if(currentAccount==='demo')demoBalance=v;else realBalance=v;}
+function toggleProfile(){let d=document.getElementById('profileDropdown');d.style.display=d.style.display==='block'?'none':'block';}
+function openSignup(){document.getElementById('signupModal').style.display='flex';}
+function closeSignup(){document.getElementById('signupModal').style.display='none';}
+function openLogin(){document.getElementById('loginModal').style.display='flex';}
+function closeLogin(){document.getElementById('loginModal').style.display='none';}
+// 1. Hide Sign Up / Sign In when logged in, show them when logged out
+function updateUIForLogin(isLoggedIn){
+  ['balanceBar','tradeCard','accToggleWrap','topActions','switchBar'].forEach(id=>{let el=document.getElementById(id);if(el)el.classList.toggle('hiddenBeforeLogin',!isLoggedIn);});
+  let lm=document.getElementById('lockedMsg'); if(lm) lm.style.display=isLoggedIn?'none':'block';
+  let bs=document.getElementById('bottomSignup'); if(bs) bs.style.display=isLoggedIn?'none':'block';
+  let su=document.getElementById('signupTopBtn'); if(su) su.style.display=isLoggedIn?'none':'inline-block';
+  let si=document.getElementById('signInBtn'); if(si) si.style.display=isLoggedIn?'none':'inline-block';
+  // When logged in, header shows Hi, username instead - we keep profile button, hide sign-in buttons
+  if(isLoggedIn){ let hi=document.createElement('span'); }
+}
+function doLogin(){let c=document.getElementById('loginContact').value.trim();let p=document.getElementById('loginPassword').value;if(!c||!p){alert('Enter email/phone and password');return;}if(!savedUser){alert('No account found. Create free account first.');closeLogin();openSignup();return;}if(c!==savedUser.contact){alert('No account with this email/phone');return;}if(p!==savedUser.password){alert('Wrong password');return;}loginSuccess(savedUser);closeLogin();}
+function loginSuccess(user){
+  currentUser=user.username;
+  // Show Hi, username in header - replace Sign in button area
+  let si=document.getElementById('signInBtn'); si.innerText='Hi, '+user.username; si.style.display='inline-block'; si.style.background='#e6f9ee'; si.style.color='#00b96e'; si.style.border='1px solid #a7f3d0'; si.onclick=function(){toggleProfile();};
+  document.getElementById('welcomeText').innerText='Welcome back, '+user.username+' 👋';document.getElementById('profileUsername').innerText=user.username;document.getElementById('profileContact').innerText=user.contact;var pe=document.getElementById('profileEmail');if(pe)pe.innerText=user.contact;document.getElementById('profileEmpty').style.display='none';document.getElementById('profileContent').style.display='block';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='none';
+  // Hide Sign Up, hide Sign In logic handled: Sign Up hidden, Hi shown
+  let su=document.getElementById('signupTopBtn'); if(su) su.style.display='none';
+  updateUIForLogin(true);updateBalance();updateSwitchBtn();
+}
+function logout(){currentUser="";let si=document.getElementById('signInBtn'); si.innerText='Sign in'; si.style.display='inline-block'; si.style.background='white'; si.style.color='#111'; si.style.border='1px solid #ddd'; si.onclick=function(){openLogin();}; let su=document.getElementById('signupTopBtn'); if(su) su.style.display='inline-block'; document.getElementById('welcomeText').innerText='';document.getElementById('profileEmpty').style.display='block';document.getElementById('profileContent').style.display='none';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='block';document.getElementById('profileDropdown').style.display='none';updateUIForLogin(false);}
+function useEmail(){let i=document.getElementById('contactInput');i.type='email';i.placeholder='Enter your email';}
+function usePhone(){let i=document.getElementById('contactInput');i.type='tel';i.placeholder='e.g. 0712 345 678';}
+function checkPassword(){let p=document.getElementById('passwordInput').value;let s=0;if(p.length>=8)s+=25;if(/[A-Z]/.test(p))s+=25;if(/[0-9]/.test(p))s+=25;if(/[^A-Za-z0-9]/.test(p))s+=25;let f=document.getElementById('strengthFill');f.style.width=s+'%';f.style.background=s<50?'red':s<75?'orange':'green';document.getElementById('strengthText').innerText=s<50?'Weak password':s<75?'Good - add symbol / capital':'Strong password ✓';}
+function createAccount(){let c=document.getElementById('contactInput').value.trim();let u=document.getElementById('usernameInput').value.trim();let p=document.getElementById('passwordInput').value;if(!c){alert('Please enter email or phone');return;}if(!u){alert('Please choose a username');return;}if(p.length<8){alert('Password must be 8+ characters');return;}savedUser={contact:c,username:u,password:p};loginSuccess(savedUser);closeSignup();alert('Account created! Welcome '+u);}
+function updateBalance(){document.getElementById('balanceText').innerText=fmt(getBalance());document.getElementById('profileDemoBalance').innerText=fmt(demoBalance);document.getElementById('profileRealBalance').innerText=fmt(realBalance);document.getElementById('depBalance').innerText=fmt(realBalance);document.getElementById('withBalance').innerText=fmt(realBalance);document.getElementById('accLabel').innerText=currentAccount.toUpperCase();}
+function resetDemo(){demoBalance=10000;updateBalance();}
+function switchAccount(t){currentAccount=t;document.getElementById('demoBtn').classList.toggle('active',t==='demo');document.getElementById('realBtn').classList.toggle('active',t==='real');updateBalance();updateSwitchBtn();}
+function toggleAccount(){ switchAccount(currentAccount==='demo'?'real':'demo'); }
+function updateSwitchBtn(){let b=document.getElementById('switchAccBtn'); if(!b) return; b.innerText = currentAccount==='demo' ? 'Switch to Real Acc →' : 'Switch to Demo Acc →'; b.style.background = currentAccount==='demo' ? '#111' : '#00b96e'; b.style.color='white'; b.style.border='none';}
+function openDeposit(){if(!currentUser){alert('Please create account first');openSignup();return;}switchAccount('real');updateBalance();document.getElementById('depositModal').style.display='flex';}
+function closeDeposit(){document.getElementById('depositModal').style.display='none';}
+function updateDepositInfo(){let m=document.getElementById('depositMethod').value;let d=document.getElementById('depositInfo');if(m==='mpesa')d.innerHTML='<b>M-Pesa:</b><br>1. Go to M-Pesa → Lipa na M-Pesa<br>2. Paybill: <b>123456</b> Acc: <b>MALIWAVES</b><br>3. Enter amount & confirm, then Confirm Deposit here.';else if(m==='airtel')d.innerHTML='<b>Airtel Money:</b><br>1. Airtel Money → Send Money<br>2. Number: <b>0712 345 678</b><br>3. Enter amount & confirm.';else if(m==='bank')d.innerHTML='<b>Bank Transfer:</b><br>Bank: <b>Equity</b> Acc: <b>0123456789</b> Name: <b>Maliwaves Ltd</b>';else if(m==='card')d.innerHTML='<b>Card:</b><br>You will be redirected to secure card payment after Confirm.';else d.innerText='Select a payment method above to see steps.';}
+function doDeposit(){let method=document.getElementById('depositMethod').value;if(!method){alert('Please select payment method');return;}let amt=parseFloat(document.getElementById('depositAmount').value);if(!amt||amt<=0){alert('Enter valid amount');return;}realBalance+=amt;updateBalance();closeDeposit();alert('Deposit '+fmt(amt)+' via '+method+' successful!');}
+function openWithdraw(){if(!currentUser){alert('Please create account first');openSignup();return;}switchAccount('real');updateBalance();document.getElementById('withdrawModal').style.display='flex';}
+function closeWithdraw(){document.getElementById('withdrawModal').style.display='none';}
+function doWithdraw(){let method=document.getElementById('withdrawMethod').value;if(!method){alert('Please select payment method');return;}let amt=parseFloat(document.getElementById('withdrawAmount').value);if(!amt||amt<=0){alert('Enter valid amount');return;}if(amt>realBalance){alert('Not enough Real balance');return;}realBalance-=amt;updateBalance();closeWithdraw();}
+function setStake(v,btn){document.getElementById('stakeAmount').value=v;document.querySelectorAll('.stakeRow button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');}
+function showTradePopup(win,dir,amount){let pop=document.getElementById('tradePopup');if(win){pop.style.background='#00b96e';pop.innerHTML='✅ WIN!<br>'+dir+'<br>+'+fmt(amount);}else{pop.style.background='#f43f5e';pop.innerHTML='❌ LOSS!<br>'+dir+'<br>-'+fmt(amount);}pop.style.color='white';pop.style.display='block';clearTimeout(pop._t);pop._t=setTimeout(()=>{pop.style.display='none';},3500);}
+function placeTrade(dir){if(!currentUser){alert('Create account first to trade');openSignup();return;}let stake=parseFloat(document.getElementById('stakeAmount').value);if(!stake||stake<=0){alert('Enter stake');return;}if(stake>getBalance()){alert('Not enough balance: '+fmt(getBalance()));return;}let win=Math.random()>0.5;let profit=Math.round(stake*0.9);let r=document.getElementById('tradeResult');if(win){setBalance(getBalance()+profit);pnl+=profit;r.style.color='#00b96e';r.innerText='✅ WIN! '+dir+' +'+fmt(profit);showTradePopup(true,dir,profit);}else{setBalance(getBalance()-stake);pnl-=stake;r.style.color='#f43f5e';r.innerText='❌ LOSS! '+dir+' -'+fmt(stake);showTradePopup(false,dir,stake);}document.getElementById('pnlText').innerText=pnl.toFixed(2);updateBalance();}
+function changeTime(t,btnId){document.querySelectorAll('.timeBtns button').forEach(b=>b.classList.remove('active'));document.getElementById(btnId).classList.add('active');}
+['signupModal','loginModal','depositModal','withdrawModal'].forEach(id=>{let m=document.getElementById(id);if(m) m.addEventListener('click',function(e){ if(e.target===m) m.style.display='none'; });});
+document.addEventListener('click',function(e){let dd=document.getElementById('profileDropdown');if(dd && dd.style.display==='block' && !e.target.closest('.profileBtn') && !dd.contains(e.target)) dd.style.display='none';});
+let vexVel=0;
+function nextWaveValue(){
+  vexVel += (Math.random()-0.5)*0.9;
+  vexVel *= 0.82;
+  vexVel += -lastVal*0.07;
+  lastVal += vexVel;
+  if(Math.abs(vexVel)<0.12) vexVel += (Math.random()<0.5?-1:1)*0.22;
+  if(Math.random()<0.09){
+    lastVal += (Math.random()<0.5?-1:1)*(1.0+Math.random()*0.9);
+    vexVel += (Math.random()<0.5?-1:1)*0.3;
+  }
+  if(lastVal>3.0){lastVal=3.0; vexVel*=-0.4;}
+  if(lastVal<-3.0){lastVal=-3.0; vexVel*=-0.4;}
+  return lastVal;
+}
+function initWave(){ wavePoints=[]; lastVal=0.2; vexVel=0; for(let i=0;i<180;i++){ wavePoints.push(nextWaveValue()); } lastVal = wavePoints[wavePoints.length-1]; }
+function drawSmooth(ctx,left,right,valToY,closeToZero,zeroY){
+  let n=wavePoints.length, pts=[];
+  for(let i=0;i<n;i++) pts.push([left+(right-left)*i/(n-1), valToY(wavePoints[i])]);
+  ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<n-1;i++){
+    let xc=(pts[i][0]+pts[i+1][0])/2;
+    let yc=(pts[i][1]+pts[i+1][1])/2;
+    ctx.quadraticCurveTo(pts[i][0],pts[i][1],xc,yc);
+  }
+  ctx.lineTo(pts[n-1][0],pts[n-1][1]);
+  if(closeToZero){ctx.lineTo(right,zeroY);ctx.lineTo(left,zeroY);ctx.closePath();}
+}
+function drawChart(){
+  let c=document.getElementById('chart');let ctx=c.getContext('2d');
+  let W=c.offsetWidth,H=330;c.width=W*2;c.height=H*2;ctx.scale(2,2);
+  ctx.clearRect(0,0,W,H);ctx.fillStyle=isDark?'#0f0f0f':'white';ctx.fillRect(0,0,W,H);
+  let left=42,right=W-8;
+  let valToY=v=>{let min=-3.0,max=3.6;return 10+(max-v)/(max-min)*(H-20);};
+  let zeroY=valToY(0);
+  ctx.font='11px Arial';ctx.fillStyle=isDark?'#aaa':'#888';
+  if(!isDark){
+    [3.6,1.5,0,-1.5,-3.0].forEach(v=>{let y=valToY(v);ctx.fillText(v.toFixed(1),4,y+4);ctx.strokeStyle='#f5f5f5';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();});
+    ctx.strokeStyle='#9ca3af';ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(left,zeroY);ctx.lineTo(right,zeroY);ctx.stroke();ctx.setLineDash([]);
+  } else {
+    [3.6,1.5,0,-1.5,-3.0].forEach(v=>{let y=valToY(v);ctx.fillText(v.toFixed(1),4,y+4);});
+    ctx.strokeStyle='rgba(255,255,255,0.15)';ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(left,zeroY);ctx.lineTo(right,zeroY);ctx.stroke();ctx.setLineDash([]);
+  }
+  lastVal=nextWaveValue();
+  wavePoints.push(lastVal);if(wavePoints.length>180)wavePoints.shift();
+  let topFill = isDark ? 'rgba(0,255,140,0.32)' : 'rgba(184,242,205,0.85)';
+  let botFill = isDark ? 'rgba(255,45,85,0.32)' : 'rgba(255,200,205,0.85)';
+  let topLine = isDark ? '#00ff88' : '#00b96e';
+  let botLine = isDark ? '#ff2d55' : '#f43f5e';
+  let lineW = isDark ? 2.8 : 2.2;
+  [true,false].forEach(isTop=>{
+    ctx.save();ctx.beginPath();
+    if(isTop)ctx.rect(left,0,right-left,zeroY);else ctx.rect(left,zeroY,right-left,H-zeroY);
+    ctx.clip();drawSmooth(ctx,left,right,valToY,true,zeroY);
+    ctx.fillStyle=isTop?topFill:botFill;ctx.fill();ctx.restore();
+  });
+  drawSmooth(ctx,left,right,valToY,false,zeroY);
+  ctx.strokeStyle=topLine;ctx.lineWidth=lineW;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+  ctx.save();ctx.beginPath();ctx.rect(left,zeroY,right-left,H-zeroY);ctx.clip();
+  drawSmooth(ctx,left,right,valToY,false,zeroY);
+  ctx.strokeStyle=botLine;ctx.lineWidth=lineW;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+  ctx.restore();
+  let lastX=right,lastY=valToY(lastVal);
+  ctx.fillStyle=lastVal>=0?topLine:botLine;ctx.beginPath();ctx.arc(lastX-2,lastY,6,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='white';ctx.beginPath();ctx.arc(lastX-2,lastY,2.5,0,Math.PI*2);ctx.fill();
+  let txt=lastVal.toFixed(4), pct=(lastVal*100).toFixed(2)+'%';
+  let col=lastVal>=0?'#00b96e':'#f43f5e', bg=lastVal>=0?'#d1fae5':'#ffe4e6';
+  document.getElementById('rateText').innerText=txt;document.getElementById('rateText').style.color=col;
+  let top=document.getElementById('topRate');top.innerText=txt;top.style.color=col;
+  let tp=document.getElementById('topPct');tp.innerText=pct;tp.style.background=bg;tp.style.color=col;
+}
+initWave();updateBalance();updateUIForLogin(false);updateSwitchBtn();drawChart();
+setInterval(drawChart,160);
+</script>
+</body>
+</html>
