@@ -169,8 +169,30 @@ async function doDeposit(){
     let r=await fetch('/api/deposit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone,amount:amt})});
     let data=await r.json();
     if(!data.success){alert(data.error||'Deposit failed');return;}
+    let checkoutId = data.checkoutRequestId || data.data?.checkoutRequestId || data.data?.CheckoutRequestID || data.CheckoutRequestID;
     closeDeposit();
-    alert('STK Push sent to '+phone+'. Enter your M-Pesa PIN to complete. Balance will update after payment.');
+    if(!checkoutId){ alert('STK Push sent to '+phone+'. Enter your M-Pesa PIN. Please refresh page after payment.'); return; }
+    alert('STK Push sent to '+phone+'. Enter your M-Pesa PIN. We will auto-update your balance when you pay.');
+    let tries = 0;
+    let poll = setInterval(async ()=>{
+      tries++;
+      if(tries > 24){ clearInterval(poll); return; }
+      try{
+        let cr = await fetch('/api/check-deposit?id='+checkoutId);
+        let cd = await cr.json();
+        let status = (cd.data?.status || cd.status || '').toString().toLowerCase();
+        let resultCode = cd.data?.resultCode ?? cd.resultCode;
+        if(status === 'success' || status === 'completed' || resultCode === 0){
+          clearInterval(poll);
+          realBalance += amt;
+          updateBalance();
+          alert('✅ Payment received! KES '+amt+' added to your Real Balance.');
+        } else if(status === 'failed' || status === 'cancelled' || status === 'timeout'){
+          clearInterval(poll);
+          alert('Payment failed / cancelled.');
+        }
+      }catch(e){}
+    }, 5000);
   }catch(e){alert('Deposit failed: '+e.message);}
 }
 function openWithdraw(){if(!currentUser){alert('Please create account first');openSignup();return;}switchAccount('real');updateBalance();document.getElementById('withdrawModal').style.display='flex';}
