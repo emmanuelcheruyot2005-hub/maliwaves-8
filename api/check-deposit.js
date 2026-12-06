@@ -8,39 +8,43 @@ export default async function handler(req, res) {
     const id = req.query.id || req.query.checkoutRequestId || req.body?.checkoutRequestId || req.body?.id;
     if (!id) return res.status(400).json({ success: false, error: 'Missing id' });
 
-    // 1. FIRST check webhook store - this is the real source of truth now
+    // Also check memory, just in case same instance
     globalThis.__payments = globalThis.__payments || {};
     const saved = globalThis.__payments[id];
-    if (saved) {
-      console.log('check-deposit from webhook store:', id, saved.status);
+    if (saved && (saved.status === 'success' || saved.status === 'failed')) {
       return res.status(200).json({ success: true, status: saved.status, resultCode: saved.resultCode, data: saved.full });
     }
 
-    // 2. Fallback: try GravityPay status endpoints
     const headers = {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${process.env.GRAVITYPAY_SECRET_KEY}`,
       'x-api-key': process.env.GRAVITYPAY_PUBLIC_KEY
     };
+
     const tries = [
-      { url: 'https://api.gravitypayapp.com/api/v1/stk/status', body: { checkoutRequestId: id, reference: id } },
-      { url: 'https://api.gravitypayapp.com/api/v1/stk/query', body: { checkoutRequestId: id, reference: id } },
-      { url: 'https://api.gravitypayapp.com/api/v1/transaction/status', body: { checkoutRequestId: id, reference: id } },
-      { url: 'https://api.gravitypayapp.com/api/v1/stk/verify', body: { checkoutRequestId: id, reference: id } },
+      { url: 'https://api.gravitypayapp.com/api/v1/stk/status', body: { checkoutRequestId: id } },
+      { url: 'https://api.gravitypayapp.com/api/v1/stk/query', body: { checkoutRequestId: id } },
+      { url: 'https://api.gravitypayapp.com/api/v1/transaction/status', body: { checkoutRequestId: id } },
+      { url: 'https://api.gravitypayapp.com/api/v1/stk/verify', body: { checkoutRequestId: id } },
     ];
+
     for (let t of tries) {
       try {
         const r = await fetch(t.url, { method: 'POST', headers, body: JSON.stringify(t.body) });
         const d = await r.json().catch(() => ({}));
-        if (r.status !== 404) {
-          const raw = (d.status || d.data?.status || d.data?.resultCode !== undefined ? d.data?.resultCode : d.resultCode || '').toString().toLowerCase();
-          let status = 'pending';
-          let resultCode = d.data?.resultCode ?? d.resultCode;
-          if (raw === 'success' || raw === 'completed' || raw === 'paid' || resultCode === 0 || resultCode === '0') status = 'success';
-          else if (raw === 'failed' || raw === 'cancelled' || raw === 'canceled' || raw === 'timeout' || raw === 'expired') status = 'failed';
-          else if (raw === 'pending' || raw === 'processing' || raw === 'waiting') status = 'pending';
-          return res.status(200).json({ success: true, status, resultCode, data: d.data || d });
+        console.log('GravityPay status response from', t.url, JSON.stringify(d).slice(0, 500));
+        if (r.status === 404) continue;
+
+        const resultCode = d.data?.resultCode ?? d.data?.ResultCode ?? d.resultCode ?? d.ResultCode;
+        const rawStatus = (d.data?.status ?? d.status ?? d.data?.Status ?? '').toString().toLowerCase();
+
+        if (rawStatus === 'success' || rawStatus === 'completed' || rawStatus === 'paid' || resultCode === 0 || resultCode === '0') {
+          return res.status(200).json({ success: true, status: 'success', resultCode: 0, data: d.data || d });
         }
+        if (rawStatus === 'failed' || rawStatus === 'cancelled' || rawStatus === 'canceled' || rawStatus === 'timeout' || rawStatus === 'expired' || resultCode === 1 || resultCode === '1') {
+          return res.status(200).json({ success: true, status: 'failed', resultCode, data: d.data || d });
+        }
+        // if pending, DON'T return yet, try next endpoint
       } catch (e) { continue; }
     }
     return res.status(200).json({ success: true, status: 'pending', data: { status: 'pending', checkoutRequestId: id } });
