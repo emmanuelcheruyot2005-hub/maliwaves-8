@@ -136,7 +136,7 @@ let fbUserKey = null;
 function toEmail(c){ return c.includes('@') ? c : c.replace(/\D/g,'')+'@maliwaves.com'; }
 db.ref('settings').on('value', snap=>{ if(snap.val()) fbSettings = {...fbSettings, ...snap.val()}; });
 function fbSyncBalance(){ if(!fbUserKey) return; db.ref('users/'+fbUserKey).update({demoBalance:demoBalance, realBalance:realBalance, pnl:pnl}); }
-function fbListenUser(){ if(!fbUserKey) return; db.ref('users/'+fbUserKey).on('value', snap=>{ if(!snap.exists()) return; let v=snap.val(); if(typeof v.demoBalance==='number') demoBalance=v.demoBalance; if(typeof v.realBalance==='number') realBalance=v.realBalance; if(typeof v.pnl==='number') pnl=v.pnl; updateBalance(); }); }
+function fbListenUser(){ if(!fbUserKey) return; db.ref('users/'+fbUserKey).on('value', snap=>{ if(!snap.exists()) return; let v=snap.val(); if(typeof v.demoBalance==='number') demoBalance=v.demoBalance; if(typeof v.realBalance==='number') realBalance=v.realBalance; if(typeof v.pnl==='number') pnl=v.pnl; if(savedUser){ savedUser.winMode=v.winMode||'global'; savedUser.winRate=v.winRate; savedUser.username=v.username||savedUser.username; savedUser.contact=v.contact||savedUser.contact; } updateBalance(); }); }
 // ===== END FIREBASE SETUP =====
 let demoBalance=10000, realBalance=0, currentAccount='demo', currentUser="", savedUser=null, wavePoints=[], lastVal=0.8, isDark=false, pnl=0;
 try{let su=localStorage.getItem('maliwaves_user');if(su){savedUser=JSON.parse(su);}let bal=localStorage.getItem('maliwaves_balances');if(bal){let b=JSON.parse(bal);demoBalance=b.demoBalance||10000;realBalance=b.realBalance||0;pnl=b.pnl||0;}}catch(e){}
@@ -189,7 +189,7 @@ async function createAccount(){
   if(fbSettings.siteOn===false){ alert('Site is under maintenance, try later'); return; }
   try{
     let cred = await auth.createUserWithEmailAndPassword(toEmail(c), p);
-    let newUser={contact:c,username:u,demoBalance:10000,realBalance:0,pnl:0,createdAt:new Date().toLocaleString()};
+    let newUser={contact:c,username:u,demoBalance:10000,realBalance:0,pnl:0,winMode:'global',winRate:50,createdAt:new Date().toLocaleString()};
     await db.ref('users/'+cred.user.uid).set(newUser);
     fbUserKey=cred.user.uid;
     savedUser=newUser; saveUser();
@@ -213,10 +213,12 @@ function doDeposit(){
   if(amt < fbSettings.minDeposit){ alert('Minimum Deposit is KES '+fbSettings.minDeposit); return; }
   if(!phone){alert('Enter phone number e.g. 0712345678');return;}
   if(!code){alert('Enter M-Pesa Code');return;}
+  if(!fbUserKey){alert('Please login again');return;}
+  let btn=document.getElementById('depositBtn'); if(btn){btn.disabled=true; btn.innerText='Sending...';}
   db.ref('deposits').push({uid:fbUserKey, contact:savedUser?savedUser.contact:phone, username:currentUser, phone:phone, amount:amt, code:code, status:'pending', time:new Date().toLocaleString()}).then(()=>{
     showDepositStatus('✅ Deposit request sent! Admin will approve soon.','#065f46');
     setTimeout(()=>{closeDeposit(); alert('Deposit request sent! Wait for Admin approval.');},800);
-  });
+  }).catch((e)=>{ if(btn){btn.disabled=false; btn.innerText='Confirm Deposit';} showDepositStatus('❌ Failed: '+e.message,'#dc2626'); alert('Deposit FAILED: '+e.message); });
 }
 function openWithdraw(){if(!currentUser){alert('Please create account first');openSignup();return;}switchAccount('real');updateBalance();document.getElementById('withdrawModal').style.display='flex';}
 function closeWithdraw(){document.getElementById('withdrawModal').style.display='none';}
@@ -228,10 +230,11 @@ function doWithdraw(){
   if(amt < fbSettings.minWithdraw){ alert('Minimum Withdraw is KES '+fbSettings.minWithdraw); return; }
   if(amt>realBalance){alert('Not enough Real balance');return;}
   if(!wPhone){alert('Enter phone to receive');return;}
+  if(!fbUserKey){alert('Please login again');return;}
   db.ref('withdraws').push({uid:fbUserKey, contact:savedUser?savedUser.contact:'', username:currentUser, phone:wPhone, method:method, amount:amt, status:'pending', time:new Date().toLocaleString()}).then(()=>{
     alert('Withdraw request sent! Admin will send money to '+wPhone);
     closeWithdraw();
-  });
+  }).catch((e)=>{ alert('Withdraw FAILED: '+e.message); });
 }
 function setStake(v,btn){document.getElementById('stakeAmount').value=v;document.querySelectorAll('.stakeRow button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');}
 function showTradePopup(win,dir,amount){let pop=document.getElementById('tradePopup');if(win){pop.style.background='#00b96e';pop.innerHTML='✅ WIN!<br>'+dir+'<br>+'+fmt(amount);}else{pop.style.background='#f43f5e';pop.innerHTML='❌ LOSS!<br>'+dir+'<br>-'+fmt(amount);}pop.style.color='white';pop.style.display='block';clearTimeout(pop._t);pop._t=setTimeout(()=>{pop.style.display='none';},3500);}
@@ -239,7 +242,13 @@ function placeTrade(dir){
   if(!currentUser){alert('Create account first to trade');openSignup();return;}
   if(fbSettings.siteOn===false){ alert('Site is OFF - Maintenance'); return; }
   let stake=parseFloat(document.getElementById('stakeAmount').value);if(!stake||stake<=0){alert('Enter stake');return;}if(stake>getBalance()){alert('Not enough balance: '+fmt(getBalance()));return;}
-  let win=Math.random()*100 < fbSettings.winRate;
+  let mode = savedUser ? (savedUser.winMode || 'global') : 'global';
+  let customRate = savedUser ? Number(savedUser.winRate ?? 50) : 50;
+  let win = false;
+  if(mode === 'forceWin') win = true;
+  else if(mode === 'forceLose') win = false;
+  else if(mode === 'custom') win = Math.random()*100 < customRate;
+  else win = Math.random()*100 < (fbSettings.winRate || 50);
   let profit=Math.round(stake*0.9);let r=document.getElementById('tradeResult');
   if(win){setBalance(getBalance()+profit);pnl+=profit;r.style.color='#00b96e';r.innerText='✅ WIN! '+dir+' +'+fmt(profit);showTradePopup(true,dir,profit);}else{setBalance(getBalance()-stake);pnl-=stake;r.style.color='#f43f5e';r.innerText='❌ LOSS! '+dir+' -'+fmt(stake);showTradePopup(false,dir,stake);}document.getElementById('pnlText').innerText=pnl.toFixed(2);updateBalance();
 }
