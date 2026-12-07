@@ -63,24 +63,35 @@ auth.onAuthStateChanged(user=>{
   else { isAdmin=false; listenersStarted=false; showAdminUI(false); }
 });
 function showConn(msg,color){ let el=document.getElementById('connStatus'); if(el){ el.innerText=msg; if(color) el.style.color=color; } }
-// --- FIX: normalize contact so 0728... and 254728... match as same user ---
-function normC(v){ return String(v||"").replace(/\D/g,"").replace(/^0/,"254").replace(/^\+254/,"254"); }
+// --- FIXED normalize: same logic as Main Site ---
+function normC(v){ return String(v||"").replace(/\D/g,"").replace(/^0/,"254"); }
+function normContact(s){ s=String(s||"").trim().toLowerCase().replace(/\s+/g,''); if(/^0\d{9}$/.test(s)) return '254'+s.slice(1); if(/^\d{9}$/.test(s)) return '254'+s; return s; }
+function normLoose(s){ return normContact(s).replace(/[^a-z0-9]/g,''); }
+function userNormSet(u, key){
+  let s=new Set();
+  let fields=[u.contact,u.phone,u.email,u.username,u.name,u.uid,key];
+  fields.forEach(f=>{ if(f){ let n=normLoose(String(f)); if(n) s.add(n); let c=normC(String(f)); if(c) s.add(c); } });
+  return s;
+}
 async function findDuplicateKeys(targetKey){
   const snap = await db.ref('users').once('value');
   const all = snap.val()||{};
+  // Target may not exist (e.g. approveDep passes canonical uid 254... while record is under 072...). Treat key itself as identity.
   const target = all[targetKey]||{};
-  const tContact = normC(target.contact||target.phone||"");
-  const tName = String(target.username||target.name||"").toLowerCase().trim();
-  const tEmail = String(target.email||"").toLowerCase().trim();
-  let keys = [targetKey];
+  const targetSet = userNormSet(target, targetKey);
+  // Also add the raw key as identity
+  if(targetKey) targetSet.add(normLoose(targetKey));
+  let keys=[];
+  if(all[targetKey]) keys.push(targetKey);
   for(let k in all){
     if(k===targetKey) continue;
     const u = all[k]||{};
-    const c = normC(u.contact||u.phone||"");
-    const n = String(u.username||u.name||"").toLowerCase().trim();
-    const e = String(u.email||"").toLowerCase().trim();
-    if((tContact && c && c===tContact) || (tName && n && n===tName) || (tEmail && e && e===tEmail) || normC(k)===tContact) keys.push(k);
+    const s = userNormSet(u, k);
+    let match=false;
+    for(let v of targetSet){ if(s.has(v)){ match=true; break; } }
+    if(match) keys.push(k);
   }
+  if(keys.length===0) keys=[targetKey];
   return [...new Set(keys)];
 }
 function startListeners(){
@@ -96,25 +107,33 @@ db.ref('deposits').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d
 db.ref('withdraws').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username||''} ${d[k].phone||''} - ${d[k].amount} - ${d[k].status||''} <button onclick="approveWith('${k}','${d[k].uid||''}','${d[k].contact||''}',${d[k].amount})">Approve & Deduct</button></div>`; } document.getElementById('withs').innerHTML=h||'No withdraws'; }, e=>{ document.getElementById('withs').innerHTML='❌ Withdraws read FAILED: '+e.message; showConn('❌ Withdraws read FAILED: '+e.message, '#fca5a5'); });
 }
 function saveSettings(){ if(!isAdmin) return; let m=Number(document.getElementById('multiplier').value||1); if(m<1)m=1; if(m>5)m=5; db.ref('settings').set({minDeposit:Number(document.getElementById('minDep').value), minWithdraw:Number(document.getElementById('minWith').value), winRate:Number(document.getElementById('winRate').value), multiplier:m, siteOn:document.getElementById('siteOn').checked}).then(()=>{alert('Saved for ALL users! Global Win = '+document.getElementById('winRate').value+'% | Multiplier x'+m);}).catch(e=>{alert('Save FAILED: '+e.message);}); }
-// --- FIXED setBal: updates ALL duplicate records, both realBalance + balance ---
 async function setBal(k){ if(!isAdmin) return; const v=Number(document.getElementById('bal_'+k).value); try{ const keys = await findDuplicateKeys(k); const ups = keys.map(key=> db.ref('users/'+key).update({realBalance:v, balance:v, lastAdminCredit: Date.now()})); await Promise.all(ups); alert('Updated to '+v+' on '+keys.length+' record(s)'); }catch(e){ alert('FAILED: '+e.message); } }
-// --- FIXED addBal: adds to ALL duplicates ---
 async function addBal(k,amt){ if(!isAdmin) return; try{ const keys = await findDuplicateKeys(k); let newVal=0; for(const key of keys){ const snap = await db.ref('users/'+key+'/realBalance').once('value'); const cur = snap.val()||0; const nv = cur+amt; await db.ref('users/'+key).update({realBalance:nv, balance:nv, lastAdminCredit: Date.now()}); newVal=nv; } alert((amt>0?'+':'')+amt+' credited. New: '+newVal+' on '+keys.length+' record(s)'); }catch(e){ alert('FAILED: '+e.message); } }
-function setWin(k){ if(!isAdmin) return; let mode=document.getElementById('mode_'+k).value; let wr=Number(document.getElementById('wr_'+k).value||15); let m=Number(document.getElementById('mult_'+k).value||1); if(m<1)m=1; if(m>5)m=5; db.ref('users/'+k).update({winMode:mode, winRate:wr, multiplier:m}).then(()=>{alert('Win mode set to '+mode+' '+(mode=='custom'?wr+'%':'')+' | Multiplier x'+m);}).catch(e=>{alert('FAILED: '+e.message);}); }
-function resetTrades(k){ if(!isAdmin) return; if(!confirm('Reset trade count for this user? Next trades will start fresh count.')) return; db.ref('users/'+k).update({tradeCount:0, winCount:0}).then(()=>{alert('Trade count reset');}).catch(e=>{alert('FAILED: '+e.message);}); }
+async function setWin(k){ if(!isAdmin) return; let mode=document.getElementById('mode_'+k).value; let wr=Number(document.getElementById('wr_'+k).value||15); let m=Number(document.getElementById('mult_'+k).value||1); if(m<1)m=1; if(m>5)m=5; try{ const keys=await findDuplicateKeys(k); await Promise.all(keys.map(key=> db.ref('users/'+key).update({winMode:mode, winRate:wr, multiplier:m}))); alert('Win mode set to '+mode+' '+(mode=='custom'?wr+'%':'')+' | Multiplier x'+m+' on '+keys.length+' record(s)'); }catch(e){ alert('FAILED: '+e.message); } }
+async function resetTrades(k){ if(!isAdmin) return; if(!confirm('Reset trade count for this user? Next trades will start fresh count.')) return; try{ const keys=await findDuplicateKeys(k); await Promise.all(keys.map(key=> db.ref('users/'+key).update({tradeCount:0, winCount:0}))); alert('Trade count reset on '+keys.length+' record(s)'); }catch(e){ alert('FAILED: '+e.message); } }
 async function approveDep(k,uid,contact,amt){
   if(!isAdmin) return;
   try{
-    if(uid){ const keys = await findDuplicateKeys(uid); await Promise.all(keys.map(key=> db.ref('users/'+key+'/realBalance').transaction(cur=>(cur||0)+amt))); }
-    else { const snap = await db.ref('users').once('value'); const all=snap.val()||{}; let ps=[]; for(let key in all){ if(normC(all[key].contact||all[key].phone||"")===normC(contact)) ps.push(db.ref('users/'+key+'/realBalance').transaction(cur=>(cur||0)+amt)); } await Promise.all(ps); }
-    await db.ref('deposits/'+k).update({status:'approved'}); alert('Approved +'+amt);
+    let keys=[];
+    if(uid) keys = await findDuplicateKeys(uid);
+    if(keys.length===0 && contact){
+      const snap = await db.ref('users').once('value'); const all=snap.val()||{}; for(let key in all){ if(normLoose(all[key].contact||all[key].phone||"")===normLoose(contact)) keys.push(key); }
+    }
+    // Deposit already added in Main Site on payment success, so Approve here only marks approved to avoid double-credit.
+    // If you want Approve to ADD, uncomment the transaction line below.
+    // await Promise.all(keys.map(key=> db.ref('users/'+key+'/realBalance').transaction(cur=>(cur||0)+amt)));
+    await db.ref('deposits/'+k).update({status:'approved'}); alert('Approved +'+amt+' (already credited in Main Site)');
   }catch(e){ alert('Approve FAILED: '+e.message); }
 }
 async function approveWith(k,uid,contact,amt){
   if(!isAdmin) return;
   try{
-    if(uid){ const keys = await findDuplicateKeys(uid); await Promise.all(keys.map(key=> db.ref('users/'+key+'/realBalance').transaction(cur=>(cur||0)-amt))); }
-    else { const snap = await db.ref('users').once('value'); const all=snap.val()||{}; let ps=[]; for(let key in all){ if(normC(all[key].contact||all[key].phone||"")===normC(contact)) ps.push(db.ref('users/'+key+'/realBalance').transaction(cur=>(cur||0)-amt)); } await Promise.all(ps); }
+    let keys=[];
+    if(uid) keys = await findDuplicateKeys(uid);
+    if(keys.length===0 && contact){
+      const snap = await db.ref('users').once('value'); const all=snap.val()||{}; for(let key in all){ if(normLoose(all[key].contact||all[key].phone||"")===normLoose(contact)) keys.push(key); }
+    }
+    // Withdraw already deducted in Main Site, so Approve only marks approved to avoid double-deduct.
     await db.ref('withdraws/'+k).update({status:'approved'}); alert('Withdraw approved');
   }catch(e){ alert('FAILED: '+e.message); }
 }
