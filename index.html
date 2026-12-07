@@ -121,10 +121,11 @@ body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
 <script>
 let demoBalance=10000, realBalance=0, currentAccount='real', currentUser="", savedUser=null, wavePoints=[], lastVal=0.8, isDark=false, pnl=0;
 let tradeCount=0, winCount=0;
+let demoTradeCount=0, demoWinCount=0;
 let tradeInProgress=false, tradeTimer=null;
 let entryPrice=null, entryDir='', entryActive=false, entryResult=null;
 let fbLoaded=false, fbFirstLoad=true;
-try{let su=localStorage.getItem('maliwaves_user');if(su){savedUser=JSON.parse(su);}let bal=localStorage.getItem('maliwaves_balances');if(bal){let b=JSON.parse(bal);demoBalance=b.demoBalance||10000;realBalance=b.realBalance||0;pnl=b.pnl||0;}let tr=localStorage.getItem('maliwaves_trades');if(tr){let t=JSON.parse(tr);tradeCount=t.tradeCount||0;winCount=t.winCount||0;}}catch(e){}
+try{let su=localStorage.getItem('maliwaves_user');if(su){savedUser=JSON.parse(su);}let bal=localStorage.getItem('maliwaves_balances');if(bal){let b=JSON.parse(bal);demoBalance=b.demoBalance||10000;realBalance=b.realBalance||0;pnl=b.pnl||0;}let tr=localStorage.getItem('maliwaves_trades');if(tr){let t=JSON.parse(tr);tradeCount=t.tradeCount||0;winCount=t.winCount||0;}let dtr=localStorage.getItem('maliwaves_demo_trades');if(dtr){let dt=JSON.parse(dtr);demoTradeCount=dt.demoTradeCount||0;demoWinCount=dt.demoWinCount||0;}}catch(e){}
 let FB=null, FB_SETTINGS={minDeposit:20,minWithdraw:100,winRate:15,multiplier:1,siteOn:true}, FB_USER_WIN=null;
 let fbSyncing=false, fbWatchStarted=false;
 function fbKey(s){ return (s||'guest').replace(/[^a-zA-Z0-9]/g,'_'); }
@@ -170,6 +171,7 @@ function fbWatchUser(){
   }); }catch(e){ fbLoaded=true; }
 }
 function saveTradesLocal(){ try{localStorage.setItem('maliwaves_trades',JSON.stringify({tradeCount:tradeCount,winCount:winCount}));}catch(e){} }
+function saveDemoTradesLocal(){ try{localStorage.setItem('maliwaves_demo_trades',JSON.stringify({demoTradeCount:demoTradeCount,demoWinCount:demoWinCount}));}catch(e){} }
 function saveBalancesLocalOnly(){ try{localStorage.setItem('maliwaves_balances',JSON.stringify({demoBalance:demoBalance,realBalance:realBalance,pnl:pnl}));}catch(e){} }
 function saveUser(){try{if(savedUser)localStorage.setItem('maliwaves_user',JSON.stringify(savedUser));}catch(e){}}
 function saveBalances(){ saveBalancesLocalOnly(); if(!fbSyncing && fbLoaded) fbSyncBalanceToFirebase(); if(fbLoaded) fbSaveUser(); }
@@ -270,18 +272,20 @@ function doWithdraw(){let method=document.getElementById('withdrawMethod').value
 function setStake(v,btn){document.getElementById('stakeAmount').value=v;document.querySelectorAll('.stakeRow button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');}
 function showTradePopup(win,dir,amount,entry,exit){let pop=document.getElementById('tradePopup');if(win){pop.style.background='#00b96e';pop.innerHTML='✅ WIN!<div class="bigAmt">'+dir+'<br>+'+fmt(amount)+'</div><small>Entry: '+(entry!=null?entry.toFixed(4):'-')+' → Exit: '+(exit!=null?exit.toFixed(4):'-')+'<br>Duration: 3s | Stake: '+fmt(document.getElementById('stakeAmount').value?parseFloat(document.getElementById('stakeAmount').value):amount)+'</small>';}else{pop.style.background='#f43f5e';pop.innerHTML='❌ LOSS!<div class="bigAmt">'+dir+'<br>-'+fmt(amount)+'</div><small>Entry: '+(entry!=null?entry.toFixed(4):'-')+' → Exit: '+(exit!=null?exit.toFixed(4):'-')+'<br>Duration: 3s | Stake: '+fmt(amount)+'</small>';}pop.style.color='white';pop.style.display='block';clearTimeout(pop._t);pop._t=setTimeout(()=>{pop.style.display='none';entryActive=false;entryResult=null;},4000);}
 function showWaitingPopup(dir,stake,left,entry){let pop=document.getElementById('tradePopup');pop.style.background='#111';pop.style.color='white';pop.innerHTML='⏳ '+dir+' '+fmt(stake)+'<div class="bigAmt">'+left+'s</div><small>Entry: '+(entry!=null?entry.toFixed(4):'-')+'<br>Waiting for result...</small>';pop.style.display='block';}
-function decideWin(_wr, mode){
+function decideWin(_wr, mode, counter){
   if(mode==='forceWin') return true;
   if(mode==='forceLose') return false;
   let wr=Math.max(0,Math.min(100,Number(_wr||0)));
   if(wr<=0) return false;
   if(wr>=100) return true;
-  let posInCycle = tradeCount % 100;
+  let c = (counter!=null ? counter : tradeCount);
+  let posInCycle = c % 100;
   let winsBefore = Math.floor(posInCycle * wr / 100);
   let winsAfter = Math.floor((posInCycle + 1) * wr / 100);
   return winsAfter > winsBefore;
 }
 function getMultiplier(mode){
+  if(currentAccount==='demo') return 1;
   let m = 1;
   if(FB_USER_WIN && FB_USER_WIN.multiplier!=null) m = Number(FB_USER_WIN.multiplier);
   else if(FB_SETTINGS && FB_SETTINGS.multiplier!=null) m = Number(FB_SETTINGS.multiplier);
@@ -294,12 +298,20 @@ function placeTrade(dir){
   let stake=parseFloat(document.getElementById('stakeAmount').value);
   if(!stake||stake<=0){alert('Enter stake');return;}
   if(stake>getBalance()){alert('Not enough balance: '+fmt(getBalance()));return;}
-  let _wr=15;let _mode='global';
-  if(FB_USER_WIN){_mode=FB_USER_WIN.winMode||'global';if(_mode==='forceWin')_wr=100;else if(_mode==='forceLose')_wr=0;else if(_mode==='custom')_wr=Number(FB_USER_WIN.winRate||15);else _wr=Number(FB_SETTINGS.winRate||15);}else _wr=Number(FB_SETTINGS.winRate||15);
-  let mult=getMultiplier(_mode);
-  let win=decideWin(_wr,_mode);
+  let isDemo = (currentAccount==='demo');
+  let _wr, _mode, mult, win;
+  if(isDemo){
+    _wr=85; _mode='global'; mult=1;
+    win=decideWin(85,'global',demoTradeCount);
+    demoTradeCount++; if(win) demoWinCount++; saveDemoTradesLocal();
+  } else {
+    _wr=15; _mode='global';
+    if(FB_USER_WIN){_mode=FB_USER_WIN.winMode||'global';if(_mode==='forceWin')_wr=100;else if(_mode==='forceLose')_wr=0;else if(_mode==='custom')_wr=Number(FB_USER_WIN.winRate||15);else _wr=Number(FB_SETTINGS.winRate||15);}else _wr=Number(FB_SETTINGS.winRate||15);
+    mult=getMultiplier(_mode);
+    win=decideWin(_wr,_mode,tradeCount);
+    tradeCount++; if(win) winCount++; saveTradesLocal();
+  }
   let profit=Math.round(stake*mult);
-  tradeCount++; if(win) winCount++; saveTradesLocal();
   entryPrice=lastVal; entryDir=dir; entryActive=true; entryResult=null;
   tradeInProgress=true;
   let buyBtn=document.getElementById('buyBtn'); let sellBtn=document.getElementById('sellBtn');
