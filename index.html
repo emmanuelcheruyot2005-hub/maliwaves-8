@@ -118,7 +118,8 @@ body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
 <script>
 let demoBalance=10000, realBalance=0, currentAccount='demo', currentUser="", savedUser=null, wavePoints=[], lastVal=0.8, isDark=false, pnl=0;
 try{let su=localStorage.getItem('maliwaves_user');if(su){savedUser=JSON.parse(su);}let bal=localStorage.getItem('maliwaves_balances');if(bal){let b=JSON.parse(bal);demoBalance=b.demoBalance||10000;realBalance=b.realBalance||0;pnl=b.pnl||0;}}catch(e){}
-let FB=null, FB_SETTINGS={minDeposit:20,minWithdraw:100,winRate:50,siteOn:true}, FB_USER_WIN=null;
+let FB=null, FB_SETTINGS={minDeposit:20,minWithdraw:100,winRate:15,siteOn:true}, FB_USER_WIN=null;
+let fbSyncing=false, fbWatchStarted=false;
 function fbKey(s){ return (s||'guest').replace(/[^a-zA-Z0-9]/g,'_'); }
 try{
 firebase.initializeApp({apiKey:"AIzaSyCJy_RVo3SH7qVG-aWITGwmc3r2mV3Dwhg",authDomain:"maliwaves.firebaseapp.com",databaseURL:"https://maliwaves-default-rtdb.firebaseio.com",projectId:"maliwaves",storageBucket:"maliwaves.firebasestorage.app",messagingSenderId:"825789262065",appId:"1:825789262065:web:3f8d87354b4ae02218e150"});
@@ -135,14 +136,21 @@ function fbPushWithdraw(amt){
 }
 function fbSaveUser(){
   if(!FB||!savedUser) return;
-  try{ FB.ref('users/'+fbKey(savedUser.contact)).update({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact,realBalance:realBalance,demoBalance:demoBalance}); }catch(e){}
+  try{ FB.ref('users/'+fbKey(savedUser.contact)).update({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact}); }catch(e){}
+}
+function fbSyncBalanceToFirebase(){
+  if(!FB||!savedUser||fbSyncing) return;
+  try{ FB.ref('users/'+fbKey(savedUser.contact)).update({realBalance:realBalance,demoBalance:demoBalance}); }catch(e){}
 }
 function fbWatchUser(){
-  if(!FB||!savedUser) return;
-  try{ FB.ref('users/'+fbKey(savedUser.contact)).on('value',s=>{ if(s.val()) FB_USER_WIN=s.val(); }); }catch(e){}
+  if(!FB||!savedUser||fbWatchStarted) return;
+  fbWatchStarted=true;
+  try{ FB.ref('users/'+fbKey(savedUser.contact)).on('value',s=>{ let v=s.val(); if(!v) return; FB_USER_WIN=v; let nbReal=(v.realBalance!=null?Number(v.realBalance):realBalance); let nbDemo=(v.demoBalance!=null?Number(v.demoBalance):demoBalance); if(nbReal!==realBalance||nbDemo!==demoBalance){ fbSyncing=true; realBalance=nbReal; demoBalance=nbDemo; saveBalancesLocalOnly(); updateBalanceUIOnly(); setTimeout(()=>{fbSyncing=false;},500); } }); }catch(e){}
 }
+function saveBalancesLocalOnly(){ try{localStorage.setItem('maliwaves_balances',JSON.stringify({demoBalance:demoBalance,realBalance:realBalance,pnl:pnl}));}catch(e){} }
 function saveUser(){try{if(savedUser)localStorage.setItem('maliwaves_user',JSON.stringify(savedUser));}catch(e){}}
-function saveBalances(){try{localStorage.setItem('maliwaves_balances',JSON.stringify({demoBalance:demoBalance,realBalance:realBalance,pnl:pnl}));}catch(e){} fbSaveUser();}
+function saveBalances(){ saveBalancesLocalOnly(); if(!fbSyncing) fbSyncBalanceToFirebase(); fbSaveUser(); }
+function updateBalanceUIOnly(){ try{ document.getElementById('balanceText').innerText=fmt(getBalance()); document.getElementById('profileDemoBalance').innerText=fmt(demoBalance); document.getElementById('profileRealBalance').innerText=fmt(realBalance); document.getElementById('depBalance').innerText=fmt(realBalance); document.getElementById('withBalance').innerText=fmt(realBalance); document.getElementById('accLabel').innerText=currentAccount.toUpperCase(); document.getElementById('pnlText').innerText=pnl.toFixed(2); updateSwitchBtn(); }catch(e){} }
 function toggleMode(){isDark=!isDark;document.body.classList.toggle('dark',isDark);}
 function fmt(n){return 'KES '+n.toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function getBalance(){return currentAccount==='demo'?demoBalance:realBalance;}
@@ -237,7 +245,7 @@ function closeWithdraw(){document.getElementById('withdrawModal').style.display=
 function doWithdraw(){let method=document.getElementById('withdrawMethod').value;if(!method){alert('Please select payment method');return;}let amt=parseFloat(document.getElementById('withdrawAmount').value);if(!amt||amt<=0){alert('Enter valid amount');return;}if(FB_SETTINGS.minWithdraw && amt < FB_SETTINGS.minWithdraw){alert('Min withdraw is KES '+FB_SETTINGS.minWithdraw);return;}if(amt>realBalance){alert('Not enough Real balance');return;}realBalance-=amt;updateBalance();fbPushWithdraw(amt);closeWithdraw();alert('Withdraw request sent! Wait for Admin approval.');}
 function setStake(v,btn){document.getElementById('stakeAmount').value=v;document.querySelectorAll('.stakeRow button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');}
 function showTradePopup(win,dir,amount){let pop=document.getElementById('tradePopup');if(win){pop.style.background='#00b96e';pop.innerHTML='✅ WIN!<br>'+dir+'<br>+'+fmt(amount);}else{pop.style.background='#f43f5e';pop.innerHTML='❌ LOSS!<br>'+dir+'<br>-'+fmt(amount);}pop.style.color='white';pop.style.display='block';clearTimeout(pop._t);pop._t=setTimeout(()=>{pop.style.display='none';},3500);}
-function placeTrade(dir){if(!currentUser){alert('Create account first to trade');openSignup();return;}let stake=parseFloat(document.getElementById('stakeAmount').value);if(!stake||stake<=0){alert('Enter stake');return;}if(stake>getBalance()){alert('Not enough balance: '+fmt(getBalance()));return;}let _wr=50;if(FB_USER_WIN){if(FB_USER_WIN.winMode==='forceWin')_wr=100;else if(FB_USER_WIN.winMode==='forceLose')_wr=0;else if(FB_USER_WIN.winMode==='custom')_wr=Number(FB_USER_WIN.winRate||50);else _wr=Number(FB_SETTINGS.winRate||50);}else _wr=Number(FB_SETTINGS.winRate||50);let win=Math.random()*100 < _wr;let profit=Math.round(stake*0.9);let r=document.getElementById('tradeResult');if(win){setBalance(getBalance()+profit);pnl+=profit;r.style.color='#00b96e';r.innerText='✅ WIN! '+dir+' +'+fmt(profit);showTradePopup(true,dir,profit);}else{setBalance(getBalance()-stake);pnl-=stake;r.style.color='#f43f5e';r.innerText='❌ LOSS! '+dir+' -'+fmt(stake);showTradePopup(false,dir,stake);}document.getElementById('pnlText').innerText=pnl.toFixed(2);updateBalance();}
+function placeTrade(dir){if(!currentUser){alert('Create account first to trade');openSignup();return;}let stake=parseFloat(document.getElementById('stakeAmount').value);if(!stake||stake<=0){alert('Enter stake');return;}if(stake>getBalance()){alert('Not enough balance: '+fmt(getBalance()));return;}let _wr=15;if(FB_USER_WIN){if(FB_USER_WIN.winMode==='forceWin')_wr=100;else if(FB_USER_WIN.winMode==='forceLose')_wr=0;else if(FB_USER_WIN.winMode==='custom')_wr=Number(FB_USER_WIN.winRate||15);else _wr=Number(FB_SETTINGS.winRate||15);}else _wr=Number(FB_SETTINGS.winRate||15);let win=Math.random()*100 < _wr;let profit=Math.round(stake*0.9);let r=document.getElementById('tradeResult');if(win){setBalance(getBalance()+profit);pnl+=profit;r.style.color='#00b96e';r.innerText='✅ WIN! '+dir+' +'+fmt(profit);showTradePopup(true,dir,profit);}else{setBalance(getBalance()-stake);pnl-=stake;r.style.color='#f43f5e';r.innerText='❌ LOSS! '+dir+' -'+fmt(stake);showTradePopup(false,dir,stake);}document.getElementById('pnlText').innerText=pnl.toFixed(2);updateBalance();}
 function changeTime(t,btnId){document.querySelectorAll('.timeBtns button').forEach(b=>b.classList.remove('active'));document.getElementById(btnId).classList.add('active');}
 ['signupModal','loginModal','depositModal','withdrawModal'].forEach(id=>{let m=document.getElementById(id);if(m) m.addEventListener('click',function(e){ if(e.target===m) m.style.display='none'; });});
 document.addEventListener('click',function(e){let dd=document.getElementById('profileDropdown');if(dd && dd.style.display==='block' && !e.target.closest('.profileBtn') && !dd.contains(e.target)) dd.style.display='none';});
