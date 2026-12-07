@@ -170,7 +170,14 @@ function fbCreateUserNow(){
   try{
     let k=canonicalKey(savedUser.contact);
     fbResolvedKeys=[k];
-    FB.ref('users/'+k).set({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact,realBalance:0,demoBalance:10000,tradeCount:0,winCount:0,winMode:'global',winRate:15,time:Date.now()});
+    // FIX: never wipe Admin credit with set({realBalance:0}). Only create if missing.
+    FB.ref('users/'+k).once('value').then(snap=>{
+      if(snap.exists()){
+        FB.ref('users/'+k).update({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact});
+      } else {
+        FB.ref('users/'+k).set({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact,realBalance:0,demoBalance:10000,tradeCount:0,winCount:0,winMode:'global',winRate:15,time:Date.now()});
+      }
+    });
   }catch(e){ console.log('fbCreate err',e); }
 }
 function fbSyncBalanceToFirebase(){
@@ -181,9 +188,10 @@ function fbSyncBalanceToFirebase(){
   }catch(e){}
 }
 function fbWatchUser(){
-  if(!FB||!savedUser||fbWatchStarted) return;
-  fbWatchStarted=true; fbLoaded=false; fbFirstLoad=true; fbResolvedKeys=[]; fbAllowPush=false;
+  if(!FB||!savedUser) return;
+  // FIX: allow re-watch on re-login, don't return early
   try{ FB.ref('users').off('value'); }catch(e){}
+  fbWatchStarted=true; fbLoaded=false; fbFirstLoad=true; fbResolvedKeys=[]; fbAllowPush=false;
   try{
     FB.ref('users').on('value',snap=>{
       let all=snap.val()||{};
@@ -238,35 +246,64 @@ function updateUIForLogin(isLoggedIn){
   let su=document.getElementById('signupTopBtn'); if(su) su.style.display=isLoggedIn?'none':'inline-block';
   let si=document.getElementById('signInBtn'); if(si) si.style.display=isLoggedIn?'none':'inline-block';
 }
+function applyFoundBalance(found, foundKey){
+  if(!found) return;
+  fbResolvedKeys=[foundKey];
+  let bestReal = (found.realBalance!=null?Number(found.realBalance):(found.balance!=null?Number(found.balance):realBalance));
+  if(found.realBalance!=null) realBalance=Number(found.realBalance);
+  else if(found.balance!=null) realBalance=Number(found.balance);
+  if(found.demoBalance!=null) demoBalance=Number(found.demoBalance);
+  if(found.tradeCount!=null){ tradeCount=Number(found.tradeCount); winCount=Number(found.winCount||0); saveTradesLocal(); }
+  FB_USER_WIN=found;
+  saveBalancesLocalOnly();
+}
 function doLogin(){
   let c=document.getElementById('loginContact').value.trim();
   let p=document.getElementById('loginPassword').value;
   if(!c||!p){alert('Enter email/phone and password');return;}
+  // FIX: fast path must ALSO load Firebase balance, not just local
   if(savedUser && normContact(c)===normContact(savedUser.contact) && p===savedUser.password){
     try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}
-    currentAccount='real';loginSuccess(savedUser);closeLogin();return;
+    if(!FB){ currentAccount='real'; loginSuccess(savedUser); closeLogin(); return; }
+    FB.ref('users').once('value').then(snap=>{
+      let all=snap.val()||{}; let found=null, foundKey=null, bestReal=-Infinity;
+      let want=normLoose(c);
+      // pick MAX balance among duplicates, not first
+      for(let k in all){
+        let v=all[k]||{};
+        let isMine=false;
+        let fields=[v.contact,v.email,v.phone,v.username];
+        for(let f of fields){ if(f && normLoose(String(f))===want){ isMine=true; break; } }
+        if(!isMine && normLoose(k)===want) isMine=true;
+        if(isMine){
+          let r=(v.realBalance!=null?Number(v.realBalance):(v.balance!=null?Number(v.balance):0));
+          if(r>bestReal){ bestReal=r; found=v; foundKey=k; }
+        }
+      }
+      if(found) applyFoundBalance(found, foundKey);
+      currentAccount='real'; loginSuccess(savedUser); closeLogin();
+    }).catch(()=>{ currentAccount='real'; loginSuccess(savedUser); closeLogin(); });
+    return;
   }
   if(!FB){ alert('No account found on this device. Create free account first.'); return; }
   FB.ref('users').once('value').then(snap=>{
-    let all=snap.val()||{}; let found=null, foundKey=null;
+    let all=snap.val()||{}; let found=null, foundKey=null, bestReal=-Infinity;
     let want=normLoose(c);
     for(let k in all){
       let v=all[k]||{};
+      let isMine=false;
       let fields=[v.contact,v.email,v.phone,v.username];
-      for(let f of fields){ if(f && normLoose(String(f))===want){ found=v; foundKey=k; break; } }
-      if(found) break;
-      if(normLoose(k)===want){ found=v; foundKey=k; break; }
+      for(let f of fields){ if(f && normLoose(String(f))===want){ isMine=true; break; } }
+      if(!isMine && normLoose(k)===want) isMine=true;
+      if(isMine){
+        let r=(v.realBalance!=null?Number(v.realBalance):(v.balance!=null?Number(v.balance):0));
+        if(r>bestReal){ bestReal=r; found=v; foundKey=k; }
+      }
     }
     if(!found){ alert('No account with this email/phone in Firebase'); return; }
     savedUser={contact:found.contact||c, username:found.username||'', password:p};
     saveUser();
-    fbResolvedKeys=[foundKey];
-    if(found.realBalance!=null) realBalance=Number(found.realBalance);
-    else if(found.balance!=null) realBalance=Number(found.balance);
-    if(found.demoBalance!=null) demoBalance=Number(found.demoBalance);
-    if(found.tradeCount!=null){ tradeCount=Number(found.tradeCount); winCount=Number(found.winCount||0); saveTradesLocal(); }
-    FB_USER_WIN=found;
-    saveBalancesLocalOnly();
+    applyFoundBalance(found, foundKey);
     try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}
     currentAccount='real'; loginSuccess(savedUser); closeLogin();
   }).catch(()=>{ alert('Login failed - check connection'); });
