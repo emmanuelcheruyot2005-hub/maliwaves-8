@@ -2,79 +2,80 @@
 <html>
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Maliwaves</title>
 <style>
-body{margin:0;background:#f8fafc;color:#111;font-family:Arial,sans-serif}
-header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 15px;background:white;border-bottom:1px solid #eee}
-.logo{font-weight:900;font-size:20px} .logo span{color:#00b96e}
-.topbtn{padding:7px 12px;border-radius:20px;border:1px solid #ddd;background:white;cursor:pointer;font-weight:bold}
-.signupBtn{background:#00b96e;color:white;border:none;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer}
-.plusBtn{background:#00b96e;color:white;border:none;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer}
-.minusBtn{background:#f43f5e;color:white;border:none;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer}
-.modeBtn{background:#111;color:white;border:none;padding:7px 10px;border-radius:20px;font-weight:bold;cursor:pointer}
-.profileBtn{background:#00b96e;color:white;border:none;padding:7px 12px;border-radius:20px;font-weight:bold;cursor:pointer}
-.main{padding:10px 12px}
-.balanceBar{padding:10px 12px;background:#f8fafc}
-.balanceBox{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:white;border:1px solid #e5e7eb;border-radius:12px;padding:9px 13px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{background:#f8fafc;color:#111;font-family:Arial,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:6px;padding:8px 10px;background:white;border-bottom:1px solid #eee;flex-shrink:0}
+.logo{font-weight:900;font-size:18px;white-space:nowrap} .logo span{color:#00b96e}
+.topbtn{padding:6px 10px;border-radius:20px;border:1px solid #ddd;background:white;cursor:pointer;font-weight:bold;font-size:13px}
+.signupBtn{background:#00b96e;color:white;border:none;padding:6px 10px;border-radius:20px;font-weight:bold;cursor:pointer;font-size:13px}
+.modeBtn{background:#111;color:white;border:none;padding:6px 8px;border-radius:20px;font-weight:bold;cursor:pointer;font-size:13px}
+.profileBtn{background:#00b96e;color:white;border:none;padding:6px 10px;border-radius:20px;font-weight:bold;cursor:pointer;font-size:13px}
+.main{padding:4px 10px;flex-shrink:0}
+.balanceBar{padding:6px 10px;background:#f8fafc;flex-shrink:0}
+.balanceBox{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:white;border:1px solid #e5e7eb;border-radius:12px;padding:6px 10px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
 .balanceLeft{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.balanceLeft b{font-size:15px;white-space:nowrap}
-.topRate{padding:10px 15px 0;background:white;display:flex;gap:8px;align-items:center}
-.topRate b{font-size:24px;color:#f43f5e}
+.balanceLeft b{font-size:14px;white-space:nowrap}
+.topRate{padding:4px 10px 0;background:white;display:flex;gap:8px;align-items:center;flex-shrink:0}
+.topRate b{font-size:20px;color:#f43f5e}
 .topRate span{background:#ffe4e6;color:#f43f5e;font-size:11px;padding:3px 6px;border-radius:6px;font-weight:700}
-.timeRow{display:flex;justify-content:space-between;align-items:center;background:white;padding:10px 15px;flex-wrap:wrap;gap:8px}
+.timeRow{display:flex;justify-content:space-between;align-items:center;background:white;padding:5px 10px;flex-wrap:wrap;gap:8px;flex-shrink:0}
 .timeBtns{display:flex;gap:6px}
-.timeBtns button{padding:6px 12px;border-radius:15px;border:1px solid #ddd;background:white;cursor:pointer}
+.timeBtns button{padding:5px 10px;border-radius:15px;border:1px solid #ddd;background:white;cursor:pointer;font-size:13px}
 .timeBtns button.active{background:#d1fae5;color:#065f46;border-color:#a7f3d0;font-weight:800}
-.rateBox{border:1px solid #ddd;padding:5px 8px;border-radius:8px;background:white;font-size:13px}
-.chartCard{background:white;margin:10px 12px;border-radius:14px;padding:10px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
-canvas{width:100%;height:330px;display:block;background:white}
-.tradePopup{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:16px 22px;border-radius:14px;font-weight:900;font-size:18px;text-align:center;display:none;z-index:10;box-shadow:0 5px 20px rgba(0,0,0,0.3);min-width:220px}
-.tradeCard{background:white;margin:0 12px 12px;border-radius:14px;padding:14px}
-.stakeRow{display:flex;gap:8px;margin-top:8px}
-.stakeRow input{flex:1.2;padding:12px;border:1px solid #ddd;border-radius:10px;font-weight:700;min-width:0}
-.stakeRow button{flex:1;padding:12px;border:1px solid #ddd;border-radius:10px;background:white;font-weight:700;cursor:pointer}
+.rateBox{border:1px solid #ddd;padding:4px 7px;border-radius:8px;background:white;font-size:12px}
+.chartCard{background:white;margin:6px 10px;border-radius:14px;padding:6px;box-shadow:0 1px 4px rgba(0,0,0,.05);flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.chartCard>div{flex:1;min-height:0}
+canvas{width:100%;height:100%!important;display:block;background:white;min-height:0}
+.tradePopup{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:14px;font-weight:900;font-size:16px;text-align:center;display:none;z-index:10;box-shadow:0 5px 20px rgba(0,0,0,0.3);min-width:200px}
+.tradeCard{background:white;margin:0 10px 8px;border-radius:14px;padding:10px;flex-shrink:0}
+.stakeRow{display:flex;gap:6px;margin-top:6px}
+.stakeRow input{flex:1.2;padding:9px;border:1px solid #ddd;border-radius:10px;font-weight:700;min-width:0}
+.stakeRow button{flex:1;padding:9px;border:1px solid #ddd;border-radius:10px;background:white;font-weight:700;cursor:pointer}
 .stakeRow button.active{background:#e6f9ee;border-color:#00b96e;color:#00b96e}
-.durationRow{display:flex;justify-content:space-between;padding:12px 2px;font-size:13px;color:#666}
+.durationRow{display:flex;justify-content:space-between;padding:7px 2px;font-size:12px;color:#666}
 .durationRow b{color:#111}
-.buySell{display:flex;gap:10px}
-.buySell button{flex:1;padding:16px;border:none;border-radius:12px;color:white;font-size:18px;font-weight:900;cursor:pointer}
+.buySell{display:flex;gap:8px}
+.buySell button{flex:1;padding:12px;border:none;border-radius:12px;color:white;font-size:17px;font-weight:900;cursor:pointer}
 .buy{background:#00b96e}.sell{background:#f43f5e}
-.bottom{padding:15px;text-align:center}
-.bigBtn{width:100%;max-width:420px;padding:15px;background:#00b96e;color:white;border:none;border-radius:10px;font-size:17px;font-weight:bold;cursor:pointer}
-.profileDropdown{position:absolute;top:55px;right:10px;background:white;border:1px solid #ddd;border-radius:12px;padding:15px;width:260px;box-shadow:0 5px 20px rgba(0,0,0,0.15);display:none;z-index:100;color:#111}
+.bottom{padding:10px;text-align:center}
+.bigBtn{width:100%;max-width:420px;padding:13px;background:#00b96e;color:white;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}
+.profileDropdown{position:absolute;top:50px;right:10px;background:white;border:1px solid #ddd;border-radius:12px;padding:15px;width:260px;box-shadow:0 5px 20px rgba(0,0,0,0.15);display:none;z-index:100;color:#111}
 .actionBtn{flex:1;padding:10px;border:none;border-radius:10px;font-weight:bold;cursor:pointer;color:white}
 input,select{width:100%;padding:11px;margin-bottom:10px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;background:white;color:#111}
-.accToggle{display:flex;gap:8px;align-items:center;background:#f1f1f1;padding:6px 8px 6px 12px;border-radius:20px}
-.accToggle b{font-size:14px}
-.accSwitchBtn{width:38px;height:38px;min-width:38px;border-radius:50%;border:2px solid #111;background:#111;color:white;font-size:20px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.accSwitchBtn{width:34px;height:34px;min-width:34px;border-radius:50%;border:2px solid #111;background:#111;color:white;font-size:18px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0}
 .hiddenBeforeLogin{display:none!important}
 .lockedMsg{background:#fff7ed;border:1px solid #fed7aa;padding:12px;border-radius:10px;margin:0 12px 12px;text-align:center;font-size:14px}
-.headerWallet{display:flex;gap:6px;align-items:center}
-.headerWallet button{padding:7px 12px;border:none;border-radius:20px;font-weight:bold;cursor:pointer;color:white;font-size:13px}
+.headerWallet{display:flex;gap:5px;align-items:center}
+.headerWallet button{padding:6px 10px;border:none;border-radius:20px;font-weight:bold;cursor:pointer;color:white;font-size:12px;white-space:nowrap}
 .headerWallet .hDeposit{background:#00b96e}
 .headerWallet .hWithdraw{background:#f43f5e}
+/* When logged OUT, allow scroll so signup page fits */
+body.loggedOut{overflow:auto;height:auto}
+body.loggedOut .chartCard{flex:none}
+body.loggedOut canvas{height:280px!important}
 body.dark{background:#0f0f0f;color:white}
 body.dark header,body.dark .topRate,body.dark .timeRow,body.dark .chartCard,body.dark .tradeCard{background:#0f0f0f;border-color:#222}
 body.dark .topbtn,body.dark .timeBtns button,body.dark .stakeRow button,body.dark .rateBox{background:#222;color:white;border-color:#333}
 body.dark canvas{background:#0f0f0f}
 body.dark .balanceBar{background:#0f0f0f}
 body.dark .balanceBox{background:#1a1a1a;border-color:#333}
-body.dark .accToggle{background:#222}
-body.dark .accToggle b{color:white}
 body.dark .accSwitchBtn{background:white;color:black;border-color:white}
 body.dark input,body.dark select{background:#222;color:white;border-color:#333}
 body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
 </style>
 </head>
-<body>
+<body class="loggedOut">
 <header>
   <div class="logo">Mali<span>waves</span></div>
   <div id="headerWalletBtns" class="headerWallet hiddenBeforeLogin">
     <button class="hDeposit" onclick="openDeposit()">+ Deposit</button>
     <button class="hWithdraw" onclick="openWithdraw()">- Withdraw</button>
   </div>
-  <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;position:relative;">
+  <div style="display:flex;gap:5px;align-items:center;flex-wrap:nowrap;position:relative;">
     <button class="modeBtn" onclick="toggleMode()">🌙</button>
     <button id="signupTopBtn" class="signupBtn" onclick="openSignup()">Sign Up</button>
     <button class="topbtn" id="signInBtn" onclick="openLogin()">Sign in</button>
@@ -101,14 +102,13 @@ body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
     </div>
   </div>
 </header>
-<!-- BALANCE + SWITCH: Button is RIGHT of DEMO / REAL, circular -->
 <div id="balanceBar" class="balanceBar hiddenBeforeLogin"><div class="balanceBox"><div class="balanceLeft"><span style="color:#666;font-size:13px;">Balance</span><b id="balanceText">KES 10,000.00</b><span id="accLabel" style="font-size:11px;background:#00b96e;color:white;padding:3px 8px;border-radius:10px;font-weight:bold;">DEMO</span><button id="accSwitchBtn" class="accSwitchBtn" onclick="toggleAccount()" title="Switch Real / Demo">⇄</button></div></div></div>
 <div class="topRate"><b id="topRate">-0.6134</b><span id="topPct">-61.34%</span></div>
 <div class="timeRow"><div class="timeBtns"><button id="btn30s" onclick="changeTime('30s','btn30s')">30s</button><button id="btn1m" onclick="changeTime('1m','btn1m')">1m</button><button id="btn2m" class="active" onclick="changeTime('2m','btn2m')">2m</button><button id="btn5m" onclick="changeTime('5m','btn5m')">5m</button></div><div class="rateBox">Rate: <b id="rateText" style="color:#f43f5e;">-0.6134</b></div></div>
-<div class="main"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><b id="accNameLabel">Demo Acc</b><div id="welcomeText" style="font-size:13px;color:#666;"></div></div></div>
-<div class="chartCard"><div style="position:relative;"><canvas id="chart"></canvas><div id="tradePopup" class="tradePopup"></div></div><p style="font-size:13px;color:#666;margin:6px 0 0;">Volatility 100 (1s) Index</p></div>
+<div class="main"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><b id="accNameLabel" style="font-size:13px;">Demo Acc</b><div id="welcomeText" style="font-size:12px;color:#666;"></div></div></div>
+<div class="chartCard"><div style="position:relative;"><canvas id="chart"></canvas><div id="tradePopup" class="tradePopup"></div></div><p style="font-size:12px;color:#666;margin:4px 0 0;">Volatility 100 (1s) Index</p></div>
 <div id="lockedMsg" class="lockedMsg">🔒 Create a free account to unlock trading, Demo & Real balances.<br><button onclick="openSignup()" style="margin-top:8px;padding:10px 18px;background:#00b96e;color:white;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Create free account →</button></div>
-<div id="tradeCard" class="tradeCard hiddenBeforeLogin"><label style="font-size:13px;color:#333;">Stake Amount (KES)</label><div class="stakeRow"><input id="stakeAmount" type="number" value="100"><button onclick="setStake(500,this)">500</button><button onclick="setStake(1000,this)">1,000</button><button onclick="setStake(2500,this)">2,500</button></div><div class="durationRow"><div>🕒 DURATION &nbsp;<b>3</b></div><div>P&L KES &nbsp;<b id="pnlText">0.00</b></div></div><div class="buySell"><button class="buy" onclick="placeTrade('BUY')">BUY</button><button class="sell" onclick="placeTrade('SELL')">SELL</button></div><p id="tradeResult" style="font-weight:bold;text-align:center;margin:10px 0 0;"></p></div>
+<div id="tradeCard" class="tradeCard hiddenBeforeLogin"><label style="font-size:12px;color:#333;">Stake Amount (KES)</label><div class="stakeRow"><input id="stakeAmount" type="number" value="100"><button onclick="setStake(500,this)">500</button><button onclick="setStake(1000,this)">1,000</button><button onclick="setStake(2500,this)">2,500</button></div><div class="durationRow"><div>🕒 DURATION &nbsp;<b>3</b></div><div>P&L KES &nbsp;<b id="pnlText">0.00</b></div></div><div class="buySell"><button class="buy" onclick="placeTrade('BUY')">BUY</button><button class="sell" onclick="placeTrade('SELL')">SELL</button></div><p id="tradeResult" style="font-weight:bold;text-align:center;margin:6px 0 0;font-size:13px;"></p></div>
 <div class="bottom" id="bottomSignup"><button class="bigBtn" onclick="openSignup()">Create free account →</button><p style="font-size:14px;">Already have an account? <a href="#" onclick="openLogin();return false;" style="color:#00b96e;font-weight:bold;">Sign in</a></p></div>
 <div id="signupModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;color:black;padding:25px;border-radius:15px;width:90%;max-width:360px;"><h2 style="margin:0;">Create Account</h2><p style="font-size:13px;color:#666;">Join Maliwaves - Demo starts with KES 10,000</p><div style="display:flex;gap:10px;margin-bottom:15px;"><button onclick="useEmail()" id="emailBtn" style="flex:1;padding:9px;background:#111;color:white;border:none;border-radius:8px;">Email</button><button onclick="usePhone()" id="phoneBtn" style="flex:1;padding:9px;background:#eee;border:none;border-radius:8px;">Phone Number</button></div><input id="contactInput" placeholder="Enter your email" type="email"><input id="usernameInput" placeholder="Choose username e.g. kelvin254"><input id="passwordInput" oninput="checkPassword()" placeholder="Create strong password" type="password"><div style="height:6px;background:#eee;border-radius:5px;margin-top:10px;"><div id="strengthFill" style="height:100%;width:0%;background:red;border-radius:5px;"></div></div><p id="strengthText" style="font-size:12px;color:#666;">Use 8+ characters, capital, number & symbol</p><button onclick="createAccount()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;margin-top:5px;">Create Account</button><button onclick="closeSignup()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
 <div id="loginModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;color:black;padding:25px;border-radius:15px;width:90%;max-width:360px;"><h2 style="margin:0;">Sign In</h2><p style="font-size:13px;color:#666;">Welcome back to Maliwaves</p><input id="loginContact" placeholder="Enter your email" type="email"><input id="loginPassword" placeholder="Enter your password" type="password"><button onclick="doLogin()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;">Log In</button><button onclick="closeLogin()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
@@ -129,6 +129,7 @@ function closeSignup(){document.getElementById('signupModal').style.display='non
 function openLogin(){document.getElementById('loginModal').style.display='flex';}
 function closeLogin(){document.getElementById('loginModal').style.display='none';}
 function updateUIForLogin(isLoggedIn){
+  document.body.classList.toggle('loggedOut',!isLoggedIn);
   ['balanceBar','tradeCard','headerWalletBtns'].forEach(id=>{let el=document.getElementById(id);if(el)el.classList.toggle('hiddenBeforeLogin',!isLoggedIn);});
   let lm=document.getElementById('lockedMsg'); if(lm) lm.style.display=isLoggedIn?'none':'block';
   let bs=document.getElementById('bottomSignup'); if(bs) bs.style.display=isLoggedIn?'none':'block';
@@ -234,7 +235,7 @@ function drawSmooth(ctx,left,right,valToY,closeToZero,zeroY){
 }
 function drawChart(){
   let c=document.getElementById('chart');let ctx=c.getContext('2d');
-  let W=c.offsetWidth,H=330;c.width=W*2;c.height=H*2;ctx.scale(2,2);
+  let W=c.offsetWidth,H=c.offsetHeight;if(H<50)H=200;c.width=W*2;c.height=H*2;ctx.scale(2,2);
   ctx.clearRect(0,0,W,H);ctx.fillStyle=isDark?'#0f0f0f':'white';ctx.fillRect(0,0,W,H);
   let left=42,right=W-8;
   let valToY=v=>{let min=-3.0,max=3.6;return 10+(max-v)/(max-min)*(H-20);};
