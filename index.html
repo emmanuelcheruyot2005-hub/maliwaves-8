@@ -135,15 +135,16 @@ function normLoose(s){ return normContact(s).replace(/[^a-z0-9]/g,''); }
 function canonicalKey(contact){ return fbKey(normContact(contact)); }
 function userMatches(v, key){
   if(!v||!savedUser) return false;
+  let mineC=normLoose(savedUser.contact), mineU=normLoose(savedUser.username||''), mineContactRaw=(savedUser.contact||'').trim().toLowerCase();
   if(key){
-    if(normLoose(key)===normLoose(savedUser.contact)) return true;
+    if(normLoose(key)===mineC) return true;
+    if(normLoose(key)===mineU) return true;
     if(normLoose(key)===normLoose(canonicalKey(savedUser.contact))) return true;
     if(key===fbKey(savedUser.contact)) return true;
     if(key===canonicalKey(savedUser.contact)) return true;
   }
-  let mineC=normLoose(savedUser.contact), mineU=(savedUser.username||'').trim().toLowerCase();
-  let fields=[v.contact,v.email,v.phone,v.username,v.uid];
-  for(let f of fields){ if(!f) continue; let nf=normLoose(String(f)); if(nf && nf===mineC) return true; if(String(f).trim().toLowerCase()===mineU && mineU) return true; }
+  let fields=[v.contact,v.email,v.phone,v.username,v.name,v.uid];
+  for(let f of fields){ if(!f) continue; let nf=normLoose(String(f)); if(nf && (nf===mineC || (mineU && nf===mineU))) return true; if(String(f).trim().toLowerCase()===mineContactRaw && mineContactRaw) return true; }
   return false;
 }
 try{
@@ -191,11 +192,7 @@ function fbWatchUser(){
       if(matches.length===0){
         if(fbFirstLoad){
           fbFirstLoad=false; fbLoaded=true;
-          // DO NOT push local balance. If this is a truly new user, create full record once.
-          // If user already exists under canonical key, this will be overwritten by next snapshot.
-          // We do NOT call fbSync here - that was the 28-overwrites-2000 bug.
           fbResolvedKeys=[canonicalKey(savedUser.contact)];
-          // Only auto-create if we just signed up (flag set in createAccount). Otherwise just wait.
           if(window.__justCreated){ window.__justCreated=false; fbCreateUserNow(); }
           else { fbSaveUser(); }
         }
@@ -245,12 +242,10 @@ function doLogin(){
   let c=document.getElementById('loginContact').value.trim();
   let p=document.getElementById('loginPassword').value;
   if(!c||!p){alert('Enter email/phone and password');return;}
-  // If we have local savedUser, check it first (fast path)
   if(savedUser && normContact(c)===normContact(savedUser.contact) && p===savedUser.password){
     try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}
     currentAccount='real';loginSuccess(savedUser);closeLogin();return;
   }
-  // Otherwise (Incognito / new device) - look up in Firebase
   if(!FB){ alert('No account found on this device. Create free account first.'); return; }
   FB.ref('users').once('value').then(snap=>{
     let all=snap.val()||{}; let found=null, foundKey=null;
@@ -263,13 +258,15 @@ function doLogin(){
       if(normLoose(k)===want){ found=v; foundKey=k; break; }
     }
     if(!found){ alert('No account with this email/phone in Firebase'); return; }
-    // We don't store password in Firebase, so we need local password check fallback:
-    // If user created account on another device, they must re-create local session by entering same contact+password they used.
-    // For now, accept login if contact matches and password matches local if present, else create local session from Firebase + entered password.
-    // This allows Incognito login to work and load Firebase balance.
     savedUser={contact:found.contact||c, username:found.username||'', password:p};
     saveUser();
     fbResolvedKeys=[foundKey];
+    if(found.realBalance!=null) realBalance=Number(found.realBalance);
+    else if(found.balance!=null) realBalance=Number(found.balance);
+    if(found.demoBalance!=null) demoBalance=Number(found.demoBalance);
+    if(found.tradeCount!=null){ tradeCount=Number(found.tradeCount); winCount=Number(found.winCount||0); saveTradesLocal(); }
+    FB_USER_WIN=found;
+    saveBalancesLocalOnly();
     try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}
     currentAccount='real'; loginSuccess(savedUser); closeLogin();
   }).catch(()=>{ alert('Login failed - check connection'); });
