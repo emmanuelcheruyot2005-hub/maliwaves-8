@@ -53,7 +53,6 @@ input,select{width:100%;padding:11px;margin-bottom:10px;border:1px solid #ccc;bo
 .headerWallet button{padding:6px 10px;border:none;border-radius:20px;font-weight:bold;cursor:pointer;color:white;font-size:12px;white-space:nowrap}
 .headerWallet .hDeposit{background:#00b96e}
 .headerWallet .hWithdraw{background:#f43f5e}
-/* When logged OUT, allow scroll so signup page fits */
 body.loggedOut{overflow:auto;height:auto}
 body.loggedOut .chartCard{flex:none}
 body.loggedOut canvas{height:280px!important}
@@ -112,7 +111,7 @@ body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
 <div class="bottom" id="bottomSignup"><button class="bigBtn" onclick="openSignup()">Create free account →</button><p style="font-size:14px;">Already have an account? <a href="#" onclick="openLogin();return false;" style="color:#00b96e;font-weight:bold;">Sign in</a></p></div>
 <div id="signupModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;color:black;padding:25px;border-radius:15px;width:90%;max-width:360px;"><h2 style="margin:0;">Create Account</h2><p style="font-size:13px;color:#666;">Join Maliwaves - Demo starts with KES 10,000</p><div style="display:flex;gap:10px;margin-bottom:15px;"><button onclick="useEmail()" id="emailBtn" style="flex:1;padding:9px;background:#111;color:white;border:none;border-radius:8px;">Email</button><button onclick="usePhone()" id="phoneBtn" style="flex:1;padding:9px;background:#eee;border:none;border-radius:8px;">Phone Number</button></div><input id="contactInput" placeholder="Enter your email" type="email"><input id="usernameInput" placeholder="Choose username e.g. kelvin254"><input id="passwordInput" oninput="checkPassword()" placeholder="Create strong password" type="password"><div style="height:6px;background:#eee;border-radius:5px;margin-top:10px;"><div id="strengthFill" style="height:100%;width:0%;background:red;border-radius:5px;"></div></div><p id="strengthText" style="font-size:12px;color:#666;">Use 8+ characters, capital, number & symbol</p><button onclick="createAccount()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;margin-top:5px;">Create Account</button><button onclick="closeSignup()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
 <div id="loginModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;color:black;padding:25px;border-radius:15px;width:90%;max-width:360px;"><h2 style="margin:0;">Sign In</h2><p style="font-size:13px;color:#666;">Welcome back to Maliwaves</p><input id="loginContact" placeholder="Enter your email" type="email"><input id="loginPassword" placeholder="Enter your password" type="password"><button onclick="doLogin()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;">Log In</button><button onclick="closeLogin()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
-<div id="depositModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:360px;color:black;"><h3>+ Deposit (KES) - Real Acc</h3><p>Real Balance: <b id="depBalance">KES 0.00</b></p><p style="background:#e6f9ee;padding:10px;border-radius:8px;font-size:13px;color:#065f46;">You will receive an M-Pesa STK Push on your phone. Enter your M-Pesa PIN to complete.</p><input id="depositAmount" type="number" placeholder="Enter amount in KES e.g. 500"><input id="depositPhone" placeholder="Phone number e.g. 0712 345 678"><button onclick="doDeposit()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Deposit</button><button onclick="closeDeposit()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
+<div id="depositModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:360px;color:black;"><h3>+ Deposit (KES) - Real Acc</h3><p>Real Balance: <b id="depBalance">KES 0.00</b></p><p style="background:#e6f9ee;padding:10px;border-radius:8px;font-size:13px;color:#065f46;">You will receive an M-Pesa STK Push on your phone. Enter your M-Pesa PIN to complete.</p><input id="depositAmount" type="number" placeholder="Enter amount in KES e.g. 500"><input id="depositPhone" placeholder="Phone number e.g. 0712 345 678"><div id="depositStatus" style="display:none;background:#fff7ed;border:1px solid #fed7aa;padding:10px;border-radius:8px;font-size:13px;margin-bottom:10px;text-align:center;font-weight:bold;color:#9a3412;"></div><button id="depositBtn" onclick="doDeposit()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Deposit</button><button onclick="closeDeposit()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
 <div id="withdrawModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:320px;color:black;"><h3>- Withdraw (KES) - Real Acc</h3><p>Real Balance: <b id="withBalance">KES 0.00</b></p><label style="font-size:13px;color:#333;">Select Payment Method</label><select id="withdrawMethod"><option value="">-- Select from --</option><option value="mpesa">M-Pesa</option><option value="airtel">Airtel Money</option><option value="bank">Bank Transfer</option></select><input id="withdrawAmount" type="number" placeholder="Enter amount in KES"><button onclick="doWithdraw()" style="width:100%;padding:12px;background:#f43f5e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Withdraw</button><button onclick="closeWithdraw()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
 <script>
 let demoBalance=10000, realBalance=0, currentAccount='demo', currentUser="", savedUser=null, wavePoints=[], lastVal=0.8, isDark=false, pnl=0;
@@ -154,8 +153,10 @@ function resetDemo(){demoBalance=10000;updateBalance();}
 function switchAccount(t){currentAccount=t;updateBalance();updateSwitchBtn();}
 function toggleAccount(){ switchAccount(currentAccount==='demo'?'real':'demo'); }
 function updateSwitchBtn(){let label=document.getElementById('accNameLabel'); if(label) label.innerText = currentAccount==='demo' ? 'Demo Acc' : 'Real Acc'; let btn=document.getElementById('accSwitchBtn'); if(btn) btn.style.background = currentAccount==='demo' ? '#111' : '#00b96e'; let badge=document.getElementById('accLabel'); if(badge) badge.style.background = currentAccount==='demo' ? '#00b96e' : '#111';}
-function openDeposit(){if(!currentUser){alert('Please create account first');openSignup();return;}switchAccount('real');updateBalance();document.getElementById('depositModal').style.display='flex';}
-function closeDeposit(){document.getElementById('depositModal').style.display='none';}
+function openDeposit(){if(!currentUser){alert('Please create account first');openSignup();return;}switchAccount('real');updateBalance();document.getElementById('depositModal').style.display='flex';let s=document.getElementById('depositStatus'); if(s) s.style.display='none'; let b=document.getElementById('depositBtn'); if(b){ b.disabled=false; b.innerText='Confirm Deposit'; }}
+let depositPoll=null;
+function showDepositStatus(msg,color){let s=document.getElementById('depositStatus');if(!s)return;s.style.display='block';s.innerText=msg;if(color)s.style.color=color;}
+function closeDeposit(){document.getElementById('depositModal').style.display='none';if(depositPoll){clearInterval(depositPoll);depositPoll=null;}let b=document.getElementById('depositBtn');if(b){b.disabled=false;b.innerText='Confirm Deposit';}}
 async function doDeposit(){
   let amt=parseFloat(document.getElementById('depositAmount').value);
   let phone=document.getElementById('depositPhone').value.replace(/\D/g,'');
@@ -164,37 +165,42 @@ async function doDeposit(){
   if(!amt||amt<=0){alert('Enter valid amount');return;}
   if(!phone){alert('Enter phone number e.g. 0712345678');return;}
   if(phone.length!==12||!phone.startsWith('254')){alert('Enter valid phone like 0712345678 or 254712345678');return;}
+  let btn=document.getElementById('depositBtn');
+  btn.disabled=true;btn.innerText='⏳ Sending STK Push...';
+  showDepositStatus('⏳ Sending STK Push to '+phone+'... Please wait...');
+  await new Promise(r=>setTimeout(r,50));
   try{
     let r=await fetch('/api/deposit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone,amount:amt})});
-    let text=await r.text();
-    let data;
-    try{data=JSON.parse(text);}catch(e){alert('Server returned non-JSON:\n'+text.slice(0,500));return;}
-    if(!data.success){alert(data.error||'Deposit failed');return;}
-    let checkoutId = data.checkoutRequestId || data.data?.checkoutRequestId || data.data?.CheckoutRequestID || data.CheckoutRequestID;
-    closeDeposit();
-    if(!checkoutId){ alert('STK Push sent to '+phone+'. Enter your M-Pesa PIN. Please refresh page after payment.'); return; }
-    alert('STK Push sent to '+phone+'. Enter your M-Pesa PIN. We will auto-update your balance when you pay.');
-    let tries = 0;
-    let poll = setInterval(async ()=>{
+    let text=await r.text();let data;
+    try{data=JSON.parse(text);}catch(e){showDepositStatus('Server error: '+text.slice(0,200));btn.disabled=false;btn.innerText='Confirm Deposit';return;}
+    if(!data.success){showDepositStatus('❌ '+(data.error||'Deposit failed'));btn.disabled=false;btn.innerText='Confirm Deposit';return;}
+    let checkoutId=data.checkoutRequestId||data.data?.checkoutRequestId||data.data?.CheckoutRequestID||data.CheckoutRequestID;
+    if(!checkoutId){showDepositStatus('✅ STK Push sent! Enter PIN. Refresh after payment.');btn.disabled=false;btn.innerText='Confirm Deposit';return;}
+    btn.innerText='⏳ Waiting for M-Pesa PIN...';
+    showDepositStatus('✅ STK Push sent to '+phone+'! Enter your M-Pesa PIN now. Waiting for payment...');
+    let tries=0;if(depositPoll)clearInterval(depositPoll);
+    depositPoll=setInterval(async()=>{
       tries++;
-      if(tries > 24){ clearInterval(poll); return; }
+      showDepositStatus('⏳ Waiting for M-Pesa... ('+tries*2+'s) - Enter PIN on your phone');
+      if(tries>60){clearInterval(depositPoll);depositPoll=null;showDepositStatus('⏰ Still waiting... If you paid, refresh page. Balance will update.');btn.disabled=false;btn.innerText='Confirm Deposit';return;}
       try{
-        let cr = await fetch('/api/check-deposit?id='+checkoutId);
-        let cd = await cr.json();
-        let status = (cd.data?.status || cd.status || '').toString().toLowerCase();
-        let resultCode = cd.data?.resultCode ?? cd.resultCode;
-        if(status === 'success' || status === 'completed' || resultCode === 0){
-          clearInterval(poll);
-          realBalance += amt;
-          updateBalance();
-          alert('✅ Payment received! KES '+amt+' added to your Real Balance.');
-        } else if(status === 'failed' || status === 'cancelled' || status === 'timeout'){
-          clearInterval(poll);
-          alert('Payment failed / cancelled.');
+        let cr=await fetch('/api/check-deposit?id='+checkoutId);
+        let cd=await cr.json();
+        let status=(cd.data?.status||cd.status||'').toString().toLowerCase();
+        let resultCode=cd.data?.resultCode??cd.resultCode;
+        if(status==='success'||status==='completed'||resultCode===0){
+          clearInterval(depositPoll);depositPoll=null;
+          realBalance+=amt;updateBalance();
+          showDepositStatus('✅ Payment received! KES '+amt+' added!','#065f46');
+          btn.innerText='✅ Done';setTimeout(()=>{closeDeposit();},1500);
+        }else if(status==='failed'||status==='cancelled'||status==='timeout'){
+          clearInterval(depositPoll);depositPoll=null;
+          showDepositStatus('❌ Payment failed / cancelled. Try again.');
+          btn.disabled=false;btn.innerText='Confirm Deposit';
         }
       }catch(e){}
-    }, 5000);
-  }catch(e){alert('Deposit failed: '+e.message);}
+    },2000);
+  }catch(e){showDepositStatus('Deposit failed: '+e.message);btn.disabled=false;btn.innerText='Confirm Deposit';}
 }
 function openWithdraw(){if(!currentUser){alert('Please create account first');openSignup();return;}switchAccount('real');updateBalance();document.getElementById('withdrawModal').style.display='flex';}
 function closeWithdraw(){document.getElementById('withdrawModal').style.display='none';}
