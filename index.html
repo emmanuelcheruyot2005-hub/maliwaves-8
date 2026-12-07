@@ -124,11 +124,20 @@ let tradeCount=0, winCount=0;
 let demoTradeCount=0, demoWinCount=0;
 let tradeInProgress=false, tradeTimer=null;
 let entryPrice=null, entryDir='', entryActive=false, entryResult=null;
-let fbLoaded=false, fbFirstLoad=true;
+let fbLoaded=false, fbFirstLoad=true, fbResolvedKeys=[];
 try{let su=localStorage.getItem('maliwaves_user');if(su){savedUser=JSON.parse(su);}let bal=localStorage.getItem('maliwaves_balances');if(bal){let b=JSON.parse(bal);demoBalance=b.demoBalance||10000;realBalance=b.realBalance||0;pnl=b.pnl||0;}let tr=localStorage.getItem('maliwaves_trades');if(tr){let t=JSON.parse(tr);tradeCount=t.tradeCount||0;winCount=t.winCount||0;}let dtr=localStorage.getItem('maliwaves_demo_trades');if(dtr){let dt=JSON.parse(dtr);demoTradeCount=dt.demoTradeCount||0;demoWinCount=dt.demoWinCount||0;}}catch(e){}
 let FB=null, FB_SETTINGS={minDeposit:20,minWithdraw:100,winRate:15,multiplier:1,siteOn:true}, FB_USER_WIN=null;
 let fbSyncing=false, fbWatchStarted=false;
 function fbKey(s){ return (s||'guest').replace(/[^a-zA-Z0-9]/g,'_'); }
+function normContact(s){ s=(s||'').trim().toLowerCase().replace(/\s+/g,''); if(/^0\d{9}$/.test(s)) return '254'+s.slice(1); if(/^\d{9}$/.test(s)) return '254'+s; return s; }
+function normLoose(s){ return normContact(s).replace(/[^a-z0-9]/g,''); }
+function userMatches(v){
+  if(!v||!savedUser) return false;
+  let mineC=normLoose(savedUser.contact), mineU=(savedUser.username||'').trim().toLowerCase();
+  let fields=[v.contact,v.email,v.phone,v.username,v.uid];
+  for(let f of fields){ if(!f) continue; let nf=normLoose(String(f)); if(nf && nf===mineC) return true; if(String(f).trim().toLowerCase()===mineU && mineU) return true; }
+  return false;
+}
 try{
 firebase.initializeApp({apiKey:"AIzaSyCJy_RVo3SH7qVG-aWITGwmc3r2mV3Dwhg",authDomain:"maliwaves.firebaseapp.com",databaseURL:"https://maliwaves-default-rtdb.firebaseio.com",projectId:"maliwaves",storageBucket:"maliwaves.firebasestorage.app",messagingSenderId:"825789262065",appId:"1:825789262065:web:3f8d87354b4ae02218e150"});
 FB=firebase.database();
@@ -142,33 +151,46 @@ function fbPushWithdraw(amt){
   if(!FB) return;
   try{ FB.ref('withdraws').push({username:currentUser||'',phone:(savedUser&&savedUser.contact)||'',contact:(savedUser&&savedUser.contact)||'',uid:fbKey(savedUser&&savedUser.contact),amount:amt,status:'pending',time:Date.now()}); }catch(e){}
 }
+function fbUserKey(){ return fbResolvedKeys[0] || fbKey(savedUser&&savedUser.contact); }
 function fbSaveUser(){
   if(!FB||!savedUser) return;
-  try{ FB.ref('users/'+fbKey(savedUser.contact)).update({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact}); }catch(e){}
+  try{ FB.ref('users/'+fbUserKey()).update({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact}); }catch(e){}
 }
 function fbSyncBalanceToFirebase(){
   if(!FB||!savedUser||fbSyncing||!fbLoaded) return;
-  try{ FB.ref('users/'+fbKey(savedUser.contact)).update({realBalance:realBalance,demoBalance:demoBalance,tradeCount:tradeCount,winCount:winCount}); }catch(e){}
+  try{
+    let keys = fbResolvedKeys.length?fbResolvedKeys:[fbUserKey()];
+    keys.forEach(k=>{ FB.ref('users/'+k).update({realBalance:realBalance,demoBalance:demoBalance,tradeCount:tradeCount,winCount:winCount}); });
+  }catch(e){}
 }
 function fbWatchUser(){
   if(!FB||!savedUser||fbWatchStarted) return;
-  fbWatchStarted=true; fbLoaded=false; fbFirstLoad=true;
-  try{ FB.ref('users/'+fbKey(savedUser.contact)).on('value',s=>{ let v=s.val(); if(!v){
-    if(fbFirstLoad){ fbFirstLoad=false; fbLoaded=true; fbSaveUser(); fbSyncBalanceToFirebase(); }
-    return; }
-    FB_USER_WIN=v;
-    if(fbFirstLoad){
-      fbFirstLoad=false; fbLoaded=true;
-      if(v.realBalance!=null) realBalance=Number(v.realBalance);
-      if(v.demoBalance!=null) demoBalance=Number(v.demoBalance);
-      if(v.tradeCount!=null){ tradeCount=Number(v.tradeCount); winCount=Number(v.winCount||0); saveTradesLocal(); }
-      saveBalancesLocalOnly(); updateBalanceUIOnly();
-      return;
-    }
-    if(v.tradeCount!=null && Number(v.tradeCount)>tradeCount){ tradeCount=Number(v.tradeCount); winCount=Number(v.winCount||0); saveTradesLocal(); }
-    let nbReal=(v.realBalance!=null?Number(v.realBalance):realBalance); let nbDemo=(v.demoBalance!=null?Number(v.demoBalance):demoBalance);
-    if(nbReal!==realBalance||nbDemo!==demoBalance){ fbSyncing=true; realBalance=nbReal; demoBalance=nbDemo; saveBalancesLocalOnly(); updateBalanceUIOnly(); setTimeout(()=>{fbSyncing=false;},600); }
-  }); }catch(e){ fbLoaded=true; }
+  fbWatchStarted=true; fbLoaded=false; fbFirstLoad=true; fbResolvedKeys=[];
+  try{
+    FB.ref('users').on('value',snap=>{
+      let all=snap.val()||{};
+      let matches=[];
+      for(let k in all){ if(userMatches(all[k])) matches.push({k:k,v:all[k]}); }
+      if(matches.length===0){
+        if(fbFirstLoad){ fbFirstLoad=false; fbLoaded=true; fbResolvedKeys=[fbKey(savedUser.contact)]; fbSaveUser(); fbSyncBalanceToFirebase(); }
+        return;
+      }
+      fbResolvedKeys=matches.map(m=>m.k);
+      let bestReal=-Infinity, bestDemo=null, best=null;
+      matches.forEach(m=>{
+        let r=(m.v.realBalance!=null?Number(m.v.realBalance):(m.v.balance!=null?Number(m.v.balance):0));
+        if(r>bestReal){ bestReal=r; best=m.v; }
+        if(m.v.demoBalance!=null && (bestDemo==null || Number(m.v.demoBalance)>bestDemo)) bestDemo=Number(m.v.demoBalance);
+      });
+      if(!best) return;
+      FB_USER_WIN=best;
+      if(fbFirstLoad){ fbFirstLoad=false; fbLoaded=true; realBalance=bestReal; if(bestDemo!=null) demoBalance=bestDemo; if(best.tradeCount!=null){ tradeCount=Number(best.tradeCount); winCount=Number(best.winCount||0); saveTradesLocal(); } saveBalancesLocalOnly(); updateBalanceUIOnly(); return; }
+      if(best.tradeCount!=null && Number(best.tradeCount)>tradeCount){ tradeCount=Number(best.tradeCount); winCount=Number(best.winCount||0); saveTradesLocal(); }
+      if(bestReal!==realBalance || (bestDemo!=null && bestDemo!==demoBalance)){
+        fbSyncing=true; realBalance=bestReal; if(bestDemo!=null) demoBalance=bestDemo; saveBalancesLocalOnly(); updateBalanceUIOnly(); setTimeout(()=>{fbSyncing=false;},800);
+      }
+    });
+  }catch(e){ fbLoaded=true; }
 }
 function saveTradesLocal(){ try{localStorage.setItem('maliwaves_trades',JSON.stringify({tradeCount:tradeCount,winCount:winCount}));}catch(e){} }
 function saveDemoTradesLocal(){ try{localStorage.setItem('maliwaves_demo_trades',JSON.stringify({demoTradeCount:demoTradeCount,demoWinCount:demoWinCount}));}catch(e){} }
@@ -193,7 +215,6 @@ function updateUIForLogin(isLoggedIn){
   let su=document.getElementById('signupTopBtn'); if(su) su.style.display=isLoggedIn?'none':'inline-block';
   let si=document.getElementById('signInBtn'); if(si) si.style.display=isLoggedIn?'none':'inline-block';
 }
-function normContact(s){ s=(s||'').trim().toLowerCase().replace(/\s+/g,''); if(/^0\d{9}$/.test(s)) return '254'+s.slice(1); if(/^\d{9}$/.test(s)) return '254'+s; return s; }
 function doLogin(){let c=document.getElementById('loginContact').value.trim();let p=document.getElementById('loginPassword').value;if(!c||!p){alert('Enter email/phone and password');return;}if(!savedUser){alert('No account found. Create free account first.');closeLogin();openSignup();return;}if(normContact(c)!==normContact(savedUser.contact)){alert('No account with this email/phone');return;}if(p!==savedUser.password){alert('Wrong password');return;}try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}currentAccount='real';loginSuccess(savedUser);closeLogin();}
 function useLoginEmail(){let i=document.getElementById('loginContact');i.placeholder='Enter your email';i.inputMode='email';let e=document.getElementById('loginEmailBtn');let p=document.getElementById('loginPhoneBtn');if(e){e.style.background='#111';e.style.color='white';}if(p){p.style.background='#eee';p.style.color='black';}}
 function useLoginPhone(){let i=document.getElementById('loginContact');i.placeholder='e.g. 0712 345 678';i.inputMode='tel';let e=document.getElementById('loginEmailBtn');let p=document.getElementById('loginPhoneBtn');if(p){p.style.background='#111';p.style.color='white';}if(e){e.style.background='#eee';e.style.color='black';}}
@@ -205,7 +226,7 @@ function loginSuccess(user){
   let su=document.getElementById('signupTopBtn'); if(su) su.style.display='none';
   updateUIForLogin(true);updateBalanceUIOnly();updateSwitchBtn(); fbWatchUser();
 }
-function logout(){currentUser="";fbWatchStarted=false;fbLoaded=false;fbFirstLoad=true;try{localStorage.removeItem('maliwaves_session');}catch(e){}let si=document.getElementById('signInBtn'); si.innerText='Sign in'; si.style.display='inline-block'; si.style.background='white'; si.style.color='#111'; si.style.border='1px solid #ddd'; si.onclick=function(){openLogin();}; let su=document.getElementById('signupTopBtn'); if(su) su.style.display='inline-block'; document.getElementById('welcomeText').innerText='';document.getElementById('profileEmpty').style.display='block';document.getElementById('profileContent').style.display='none';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='block';document.getElementById('profileDropdown').style.display='none';updateUIForLogin(false);}
+function logout(){currentUser="";fbWatchStarted=false;fbLoaded=false;fbFirstLoad=true;fbResolvedKeys=[];try{localStorage.removeItem('maliwaves_session');}catch(e){}let si=document.getElementById('signInBtn'); si.innerText='Sign in'; si.style.display='inline-block'; si.style.background='white'; si.style.color='#111'; si.style.border='1px solid #ddd'; si.onclick=function(){openLogin();}; let su=document.getElementById('signupTopBtn'); if(su) su.style.display='inline-block'; document.getElementById('welcomeText').innerText='';document.getElementById('profileEmpty').style.display='block';document.getElementById('profileContent').style.display='none';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='block';document.getElementById('profileDropdown').style.display='none';updateUIForLogin(false);}
 function useEmail(){let i=document.getElementById('contactInput');i.type='email';i.placeholder='Enter your email';i.inputMode='email';let e=document.getElementById('emailBtn');let p=document.getElementById('phoneBtn');if(e){e.style.background='#111';e.style.color='white';}if(p){p.style.background='#eee';p.style.color='black';}}
 function usePhone(){let i=document.getElementById('contactInput');i.type='tel';i.placeholder='e.g. 0712 345 678';i.inputMode='tel';let e=document.getElementById('emailBtn');let p=document.getElementById('phoneBtn');if(p){p.style.background='#111';p.style.color='white';}if(e){e.style.background='#eee';e.style.color='black';}}
 function checkPassword(){let p=document.getElementById('passwordInput').value;let s=0;if(p.length>=8)s+=25;if(/[A-Z]/.test(p))s+=25;if(/[0-9]/.test(p))s+=25;if(/[^A-Za-z0-9]/.test(p))s+=25;let f=document.getElementById('strengthFill');f.style.width=s+'%';f.style.background=s<50?'red':s<75?'orange':'green';document.getElementById('strengthText').innerText=s<50?'Weak password':s<75?'Good - add symbol / capital':'Strong password ✓';}
