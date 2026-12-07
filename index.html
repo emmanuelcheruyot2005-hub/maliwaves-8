@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Maliwaves</title>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -116,7 +117,7 @@ body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
 <div id="depositModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:360px;color:black;"><h3>+ Deposit (KES) - Real Acc</h3><p>Real Balance: <b id="depBalance">KES 0.00</b></p><p style="background:#e6f9ee;padding:10px;border-radius:8px;font-size:13px;color:#065f46;">Send M-Pesa to Till / Paybill and enter Code below. Admin will approve quickly.</p><input id="depositAmount" type="number" placeholder="Enter amount in KES e.g. 500"><input id="depositPhone" placeholder="Phone number e.g. 0712 345 678"><input id="depositCode" placeholder="M-Pesa Code e.g. QK123ABC"><div id="depositStatus" style="display:none;background:#fff7ed;border:1px solid #fed7aa;padding:10px;border-radius:8px;font-size:13px;margin-bottom:10px;text-align:center;font-weight:bold;color:#9a3412;"></div><button id="depositBtn" onclick="doDeposit()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Deposit</button><button onclick="closeDeposit()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
 <div id="withdrawModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:320px;color:black;"><h3>- Withdraw (KES) - Real Acc</h3><p>Real Balance: <b id="withBalance">KES 0.00</b></p><label style="font-size:13px;color:#333;">Select Payment Method</label><select id="withdrawMethod"><option value="">-- Select from --</option><option value="mpesa">M-Pesa</option><option value="airtel">Airtel Money</option><option value="bank">Bank Transfer</option></select><input id="withdrawAmount" type="number" placeholder="Enter amount in KES"><input id="withdrawPhone" placeholder="Phone to receive e.g. 0712345678"><button onclick="doWithdraw()" style="width:100%;padding:12px;background:#f43f5e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Withdraw</button><button onclick="closeWithdraw()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
 <script>
-// ===== FIREBASE - ADDED, DOES NOT CHANGE DESIGN =====
+// ===== FIREBASE SECURE - SAME DESIGN, ONLY LOGIN CHANGED =====
 const firebaseConfig = {
   apiKey: "AIzaSyCJy_RVo3SH7qVG-aWITGwmc3r2mV3Dwhg",
   authDomain: "maliwaves.firebaseapp.com",
@@ -129,8 +130,10 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
+const auth = firebase.auth();
 let fbSettings = {minDeposit:20, minWithdraw:100, winRate:50, siteOn:true};
-let fbUserKey = localStorage.getItem('mw_fb_key') || null;
+let fbUserKey = null;
+function toEmail(c){ return c.includes('@') ? c : c.replace(/\D/g,'')+'@maliwaves.com'; }
 db.ref('settings').on('value', snap=>{ if(snap.val()) fbSettings = {...fbSettings, ...snap.val()}; });
 function fbSyncBalance(){ if(!fbUserKey) return; db.ref('users/'+fbUserKey).update({demoBalance:demoBalance, realBalance:realBalance, pnl:pnl}); }
 function fbListenUser(){ if(!fbUserKey) return; db.ref('users/'+fbUserKey).on('value', snap=>{ if(!snap.exists()) return; let v=snap.val(); if(typeof v.demoBalance==='number') demoBalance=v.demoBalance; if(typeof v.realBalance==='number') realBalance=v.realBalance; if(typeof v.pnl==='number') pnl=v.pnl; updateBalance(); }); }
@@ -156,26 +159,18 @@ function updateUIForLogin(isLoggedIn){
   let su=document.getElementById('signupTopBtn'); if(su) su.style.display=isLoggedIn?'none':'inline-block';
   let si=document.getElementById('signInBtn'); if(si) si.style.display=isLoggedIn?'none':'inline-block';
 }
-function doLogin(){
+async function doLogin(){
   let c=document.getElementById('loginContact').value.trim();let p=document.getElementById('loginPassword').value;
   if(!c||!p){alert('Enter email/phone and password');return;}
-  // Try Firebase first
-  db.ref('users').orderByChild('contact').equalTo(c).once('value', s=>{
-    if(s.exists()){
-      let found=null, key=null; s.forEach(ch=>{ if(ch.val().password===p){found=ch.val(); key=ch.key;} });
-      if(!found){ alert('Wrong password'); return; }
-      fbUserKey=key; localStorage.setItem('mw_fb_key',key);
-      savedUser=found; saveUser(); try{localStorage.setItem('maliwaves_session',found.contact);}catch(e){}
-      demoBalance=found.demoBalance||10000; realBalance=found.realBalance||0; pnl=found.pnl||0;
-      loginSuccess(found); closeLogin(); fbListenUser();
-    } else {
-      // Fallback old local account
-      if(!savedUser){alert('No account found. Create free account first.');closeLogin();openSignup();return;}
-      if(c!==savedUser.contact){alert('No account with this email/phone');return;}
-      if(p!==savedUser.password){alert('Wrong password');return;}
-      try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}loginSuccess(savedUser);closeLogin();
-    }
-  });
+  try{
+    let cred = await auth.signInWithEmailAndPassword(toEmail(c), p);
+    fbUserKey = cred.user.uid;
+    let s = await db.ref('users/'+cred.user.uid).once('value');
+    if(!s.exists()){ alert('Account data not found, please create account'); return; }
+    let found = s.val(); savedUser=found; saveUser();
+    demoBalance=found.demoBalance||10000; realBalance=found.realBalance||0; pnl=found.pnl||0;
+    loginSuccess(found); closeLogin(); fbListenUser();
+  }catch(e){ alert(e.message); }
 }
 function loginSuccess(user){
   currentUser=user.username;
@@ -184,26 +179,23 @@ function loginSuccess(user){
   let su=document.getElementById('signupTopBtn'); if(su) su.style.display='none';
   updateUIForLogin(true);updateBalance();updateSwitchBtn();
 }
-function logout(){currentUser="";fbUserKey=null;localStorage.removeItem('mw_fb_key');try{localStorage.removeItem('maliwaves_session');}catch(e){}let si=document.getElementById('signInBtn'); si.innerText='Sign in'; si.style.display='inline-block'; si.style.background='white'; si.style.color='#111'; si.style.border='1px solid #ddd'; si.onclick=function(){openLogin();}; let su=document.getElementById('signupTopBtn'); if(su) su.style.display='inline-block'; document.getElementById('welcomeText').innerText='';document.getElementById('profileEmpty').style.display='block';document.getElementById('profileContent').style.display='none';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='block';document.getElementById('profileDropdown').style.display='none';updateUIForLogin(false);}
+function logout(){currentUser="";fbUserKey=null;try{auth.signOut();}catch(e){}try{localStorage.removeItem('maliwaves_session');}catch(e){}let si=document.getElementById('signInBtn'); si.innerText='Sign in'; si.style.display='inline-block'; si.style.background='white'; si.style.color='#111'; si.style.border='1px solid #ddd'; si.onclick=function(){openLogin();}; let su=document.getElementById('signupTopBtn'); if(su) su.style.display='inline-block'; document.getElementById('welcomeText').innerText='';document.getElementById('profileEmpty').style.display='block';document.getElementById('profileContent').style.display='none';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='block';document.getElementById('profileDropdown').style.display='none';updateUIForLogin(false);}
 function useEmail(){let i=document.getElementById('contactInput');i.type='email';i.placeholder='Enter your email';}
 function usePhone(){let i=document.getElementById('contactInput');i.type='tel';i.placeholder='e.g. 0712 345 678';}
 function checkPassword(){let p=document.getElementById('passwordInput').value;let s=0;if(p.length>=8)s+=25;if(/[A-Z]/.test(p))s+=25;if(/[0-9]/.test(p))s+=25;if(/[^A-Za-z0-9]/.test(p))s+=25;let f=document.getElementById('strengthFill');f.style.width=s+'%';f.style.background=s<50?'red':s<75?'orange':'green';document.getElementById('strengthText').innerText=s<50?'Weak password':s<75?'Good - add symbol / capital':'Strong password ✓';}
-function createAccount(){
+async function createAccount(){
   let c=document.getElementById('contactInput').value.trim();let u=document.getElementById('usernameInput').value.trim();let p=document.getElementById('passwordInput').value;
   if(!c){alert('Please enter email or phone');return;}if(!u){alert('Please choose a username');return;}if(p.length<8){alert('Password must be 8+ characters');return;}
   if(fbSettings.siteOn===false){ alert('Site is under maintenance, try later'); return; }
-  // Save to Firebase - Admin sees it instantly
-  db.ref('users').orderByChild('contact').equalTo(c).once('value', s=>{
-    if(s.exists()){ alert('Account with this email/phone already exists. Please Sign In.'); return; }
-    let newUser={contact:c,username:u,password:p,demoBalance:10000,realBalance:0,pnl:0,createdAt:new Date().toLocaleString()};
-    let key=db.ref('users').push().key;
-    db.ref('users/'+key).set(newUser).then(()=>{
-      fbUserKey=key; localStorage.setItem('mw_fb_key',key);
-      savedUser=newUser; saveUser(); try{localStorage.setItem('maliwaves_session',c);}catch(e){}
-      demoBalance=10000; realBalance=0; pnl=0;
-      loginSuccess(newUser); closeSignup(); fbListenUser(); alert('Account created! Welcome '+u);
-    });
-  });
+  try{
+    let cred = await auth.createUserWithEmailAndPassword(toEmail(c), p);
+    let newUser={contact:c,username:u,demoBalance:10000,realBalance:0,pnl:0,createdAt:new Date().toLocaleString()};
+    await db.ref('users/'+cred.user.uid).set(newUser);
+    fbUserKey=cred.user.uid;
+    savedUser=newUser; saveUser();
+    demoBalance=10000; realBalance=0; pnl=0;
+    loginSuccess(newUser); closeSignup(); fbListenUser(); alert('Account created! Welcome '+u);
+  }catch(e){ alert(e.message); }
 }
 function updateBalance(){document.getElementById('balanceText').innerText=fmt(getBalance());document.getElementById('profileDemoBalance').innerText=fmt(demoBalance);document.getElementById('profileRealBalance').innerText=fmt(realBalance);document.getElementById('depBalance').innerText=fmt(realBalance);document.getElementById('withBalance').innerText=fmt(realBalance);document.getElementById('accLabel').innerText=currentAccount.toUpperCase();saveBalances();document.getElementById('pnlText').innerText=pnl.toFixed(2);updateSwitchBtn();}
 function resetDemo(){demoBalance=10000;updateBalance();}
@@ -221,8 +213,7 @@ function doDeposit(){
   if(amt < fbSettings.minDeposit){ alert('Minimum Deposit is KES '+fbSettings.minDeposit); return; }
   if(!phone){alert('Enter phone number e.g. 0712345678');return;}
   if(!code){alert('Enter M-Pesa Code');return;}
-  // Save to Firebase - Admin approves
-  db.ref('deposits').push({contact:savedUser?savedUser.contact:phone, username:currentUser, phone:phone, amount:amt, code:code, status:'pending', time:new Date().toLocaleString()}).then(()=>{
+  db.ref('deposits').push({uid:fbUserKey, contact:savedUser?savedUser.contact:phone, username:currentUser, phone:phone, amount:amt, code:code, status:'pending', time:new Date().toLocaleString()}).then(()=>{
     showDepositStatus('✅ Deposit request sent! Admin will approve soon.','#065f46');
     setTimeout(()=>{closeDeposit(); alert('Deposit request sent! Wait for Admin approval.');},800);
   });
@@ -237,7 +228,7 @@ function doWithdraw(){
   if(amt < fbSettings.minWithdraw){ alert('Minimum Withdraw is KES '+fbSettings.minWithdraw); return; }
   if(amt>realBalance){alert('Not enough Real balance');return;}
   if(!wPhone){alert('Enter phone to receive');return;}
-  db.ref('withdraws').push({contact:savedUser?savedUser.contact:'', username:currentUser, phone:wPhone, method:method, amount:amt, status:'pending', time:new Date().toLocaleString()}).then(()=>{
+  db.ref('withdraws').push({uid:fbUserKey, contact:savedUser?savedUser.contact:'', username:currentUser, phone:wPhone, method:method, amount:amt, status:'pending', time:new Date().toLocaleString()}).then(()=>{
     alert('Withdraw request sent! Admin will send money to '+wPhone);
     closeWithdraw();
   });
@@ -327,8 +318,14 @@ function drawChart(){
   let tp=document.getElementById('topPct');tp.innerText=pct;tp.style.background=bg;tp.style.color=col;
 }
 initWave();updateBalance();updateUIForLogin(false);updateSwitchBtn();drawChart();
-try{let sess=localStorage.getItem('maliwaves_session');if(sess && savedUser && sess===savedUser.contact){loginSuccess(savedUser);}}catch(e){}
-if(fbUserKey){ db.ref('users/'+fbUserKey).once('value', s=>{ if(s.exists()){ let v=s.val(); savedUser=v; demoBalance=v.demoBalance||10000; realBalance=v.realBalance||0; pnl=v.pnl||0; loginSuccess(v); fbListenUser(); } }); }
+auth.onAuthStateChanged(user=>{
+  if(user){
+    fbUserKey = user.uid;
+    db.ref('users/'+user.uid).once('value', s=>{
+      if(s.exists()){ let v=s.val(); savedUser=v; demoBalance=v.demoBalance||10000; realBalance=v.realBalance||0; pnl=v.pnl||0; loginSuccess(v); fbListenUser(); }
+    });
+  }
+});
 setInterval(drawChart,160);
 </script>
 </body>
