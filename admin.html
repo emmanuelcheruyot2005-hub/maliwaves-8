@@ -19,7 +19,8 @@ Min Deposit <input id="minDep" type="number" value="20">
 Min Withdraw <input id="minWith" type="number" value="100">
 Win Rate % <input id="winRate" type="number" value="50">
 <label><input id="siteOn" type="checkbox" checked> Site ON</label><br>
-<button onclick="saveSettings()">SAVE SETTINGS</button><p class="small">This Win Rate is for users set to "Use Global". If you set a user to Force Win / Force Lose, Global is ignored for them.</p></div>
+<button onclick="saveSettings()">SAVE SETTINGS</button><p class="small">This Win Rate is for users set to "Use Global". If you set a user to Force Win / Force Lose, Global is ignored for them.</p>
+<p id="connStatus" style="font-size:12px;color:#fde68a;">Connecting...</p></div>
 <div class="card"><h3>👥 All Users (<span id="uCount">0</span>)</h3><div id="users"></div></div>
 <div class="card"><h3>💰 Deposits</h3><div id="deps"></div></div>
 <div class="card"><h3>🏧 Withdraws</h3><div id="withs"></div></div>
@@ -38,6 +39,7 @@ const firebaseConfig = {
 };
 firebase.initializeApp(firebaseConfig); const db=firebase.database(); const auth=firebase.auth();
 let isAdmin = false;
+let listenersStarted = false;
 function showAdminUI(on){
   document.getElementById('loginBox').style.display = on ? 'none' : 'block';
   document.getElementById('adminContent').style.display = on ? 'block' : 'none';
@@ -53,32 +55,36 @@ async function adminLogin(){
     isAdmin=true; showAdminUI(true);
   }catch(err){ document.getElementById('loginMsg').innerText=err.message; }
 }
-async function adminLogout(){ await auth.signOut(); isAdmin=false; showAdminUI(false); }
+async function adminLogout(){ await auth.signOut(); isAdmin=false; listenersStarted=false; showAdminUI(false); }
 auth.onAuthStateChanged(user=>{
   if(user && user.uid === ADMIN_UID){ isAdmin=true; showAdminUI(true); }
-  else { isAdmin=false; showAdminUI(false); }
+  else { isAdmin=false; listenersStarted=false; showAdminUI(false); }
 });
+function showConn(msg,color){ let el=document.getElementById('connStatus'); if(el){ el.innerText=msg; if(color) el.style.color=color; } }
 function startListeners(){
-db.ref('settings').on('value',s=>{ if(s.val()){ document.getElementById('minDep').value=s.val().minDeposit||20; document.getElementById('minWith').value=s.val().minWithdraw||100; document.getElementById('winRate').value=s.val().winRate||50; document.getElementById('siteOn').checked=s.val().siteOn!==false; }});
+if(listenersStarted) return;
+listenersStarted = true;
+db.ref('.info/connected').on('value', s=>{ showConn(s.val() ? '✅ Connected to Firebase - waiting for deposits...' : '❌ Not connected - check internet', s.val() ? '#86efac' : '#fca5a5'); });
+db.ref('settings').on('value',s=>{ if(s.val()){ document.getElementById('minDep').value=s.val().minDeposit||20; document.getElementById('minWith').value=s.val().minWithdraw||100; document.getElementById('winRate').value=s.val().winRate||50; document.getElementById('siteOn').checked=s.val().siteOn!==false; }}, e=>{ showConn('❌ Settings read FAILED: '+e.message, '#fca5a5'); });
 db.ref('users').on('value',s=>{ const d=s.val()||{}; document.getElementById('uCount').innerText=Object.keys(d).length; let h=''; for(let k in d){ let u=d[k]; let mode=u.winMode||'global'; let wr=u.winRate!=null?u.winRate:''; h+=`<div class="card"><b>${u.username||u.name||'No Name'}</b> - ${u.contact||u.phone||''} - ${u.email||''}<br>Demo: ${u.demoBalance||0} | Real: <b>${u.realBalance||0}</b> | Mode: <b class="${mode=='forceWin'?'win':mode=='forceLose'?'lose':''}">${mode}</b> ${wr!==''? ' ('+wr+'%)':''}<br>
 Real Balance: <input id="bal_${k}" value="${u.realBalance||0}" style="width:80px"><button onclick="setBal('${k}')">Set Balance</button><br>
 Quick Credit: <button onclick="addBal('${k}',100)">+100</button> <button onclick="addBal('${k}',500)">+500</button> <button onclick="addBal('${k}',1000)">+1000</button> <button onclick="addBal('${k}',-100)" style="background:#f97316">-100</button><br>
-Win Control: <select id="mode_${k}"><option value="global" ${mode=='global'?'selected':''}>Use Global (50%)</option><option value="forceWin" ${mode=='forceWin'?'selected':''}>🔥 FORCE WIN</option><option value="forceLose" ${mode=='forceLose'?'selected':''}>💀 FORCE LOSE</option><option value="custom" ${mode=='custom'?'selected':''}>Custom %</option></select> Custom Win %: <input id="wr_${k}" type="number" value="${wr}" placeholder="e.g 80" style="width:70px"><button onclick="setWin('${k}')">Save Win</button></div>`; } document.getElementById('users').innerHTML=h||'No users yet - ask someone to create a NEW account'; });
-db.ref('deposits').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username||''} ${d[k].phone||''} - ${d[k].amount} - Code:${d[k].code||''} - ${d[k].status||''} <button onclick="approveDep('${k}','${d[k].uid||''}','${d[k].contact||''}',${d[k].amount})">Approve</button></div>`; } document.getElementById('deps').innerHTML=h||'No deposits'; });
-db.ref('withdraws').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username||''} ${d[k].phone||''} - ${d[k].amount} - ${d[k].status||''} <button onclick="approveWith('${k}','${d[k].uid||''}','${d[k].contact||''}',${d[k].amount})">Approve & Deduct</button></div>`; } document.getElementById('withs').innerHTML=h||'No withdraws'; });
+Win Control: <select id="mode_${k}"><option value="global" ${mode=='global'?'selected':''}>Use Global (50%)</option><option value="forceWin" ${mode=='forceWin'?'selected':''}>🔥 FORCE WIN</option><option value="forceLose" ${mode=='forceLose'?'selected':''}>💀 FORCE LOSE</option><option value="custom" ${mode=='custom'?'selected':''}>Custom %</option></select> Custom Win %: <input id="wr_${k}" type="number" value="${wr}" placeholder="e.g 80" style="width:70px"><button onclick="setWin('${k}')">Save Win</button></div>`; } document.getElementById('users').innerHTML=h||'No users yet - ask someone to create a NEW account'; }, e=>{ showConn('❌ Users read FAILED: '+e.message, '#fca5a5'); });
+db.ref('deposits').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username||''} ${d[k].phone||''} - ${d[k].amount} - Code:${d[k].code||''} - ${d[k].status||''} <button onclick="approveDep('${k}','${d[k].uid||''}','${d[k].contact||''}',${d[k].amount})">Approve</button></div>`; } document.getElementById('deps').innerHTML=h||'No deposits'; }, e=>{ document.getElementById('deps').innerHTML='❌ Deposits read FAILED: '+e.message; showConn('❌ Deposits read FAILED: '+e.message, '#fca5a5'); });
+db.ref('withdraws').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username||''} ${d[k].phone||''} - ${d[k].amount} - ${d[k].status||''} <button onclick="approveWith('${k}','${d[k].uid||''}','${d[k].contact||''}',${d[k].amount})">Approve & Deduct</button></div>`; } document.getElementById('withs').innerHTML=h||'No withdraws'; }, e=>{ document.getElementById('withs').innerHTML='❌ Withdraws read FAILED: '+e.message; showConn('❌ Withdraws read FAILED: '+e.message, '#fca5a5'); });
 }
-function saveSettings(){ if(!isAdmin) return; db.ref('settings').set({minDeposit:Number(document.getElementById('minDep').value), minWithdraw:Number(document.getElementById('minWith').value), winRate:Number(document.getElementById('winRate').value), siteOn:document.getElementById('siteOn').checked}); alert('Saved for ALL users!'); }
-function setBal(k){ if(!isAdmin) return; const v=Number(document.getElementById('bal_'+k).value); db.ref('users/'+k).update({realBalance:v}); alert('Updated to '+v); }
-function addBal(k,amt){ if(!isAdmin) return; db.ref('users/'+k).once('value',s=>{ let cur=(s.val()&&s.val().realBalance)||0; db.ref('users/'+k).update({realBalance:cur+amt}); alert((amt>0?'+':'' )+amt+' credited. New: '+(cur+amt)); }); }
-function setWin(k){ if(!isAdmin) return; let mode=document.getElementById('mode_'+k).value; let wr=Number(document.getElementById('wr_'+k).value||50); db.ref('users/'+k).update({winMode:mode, winRate:wr}); alert('Win mode set to '+mode+' '+(mode=='custom'?wr+'%':'')); }
+function saveSettings(){ if(!isAdmin) return; db.ref('settings').set({minDeposit:Number(document.getElementById('minDep').value), minWithdraw:Number(document.getElementById('minWith').value), winRate:Number(document.getElementById('winRate').value), siteOn:document.getElementById('siteOn').checked}).then(()=>{alert('Saved for ALL users!');}).catch(e=>{alert('Save FAILED: '+e.message);}); }
+function setBal(k){ if(!isAdmin) return; const v=Number(document.getElementById('bal_'+k).value); db.ref('users/'+k).update({realBalance:v}).then(()=>{alert('Updated to '+v);}).catch(e=>{alert('FAILED: '+e.message);}); }
+function addBal(k,amt){ if(!isAdmin) return; db.ref('users/'+k).once('value').then(s=>{ let cur=(s.val()&&s.val().realBalance)||0; return db.ref('users/'+k).update({realBalance:cur+amt}).then(()=>{alert((amt>0?'+':'' )+amt+' credited. New: '+(cur+amt));}); }).catch(e=>{alert('FAILED: '+e.message);}); }
+function setWin(k){ if(!isAdmin) return; let mode=document.getElementById('mode_'+k).value; let wr=Number(document.getElementById('wr_'+k).value||50); db.ref('users/'+k).update({winMode:mode, winRate:wr}).then(()=>{alert('Win mode set to '+mode+' '+(mode=='custom'?wr+'%':''));}).catch(e=>{alert('FAILED: '+e.message);}); }
 function approveDep(k,uid,contact,amt){
   if(!isAdmin) return;
-  if(uid){ db.ref('users/'+uid).once('value',s=>{ let cur=(s.val()&&s.val().realBalance)||0; db.ref('users/'+uid).update({realBalance:cur+amt}); db.ref('deposits/'+k).update({status:'approved'}); alert('Approved +'+amt); }); }
-  else { db.ref('users').orderByChild('contact').equalTo(contact).once('value',s=>{ s.forEach(c=>{ db.ref('users/'+c.key).update({realBalance:(c.val().realBalance||0)+amt}); }); db.ref('deposits/'+k).update({status:'approved'}); alert('Approved +'+amt); }); }
+  if(uid){ db.ref('users/'+uid).once('value').then(s=>{ let cur=(s.val()&&s.val().realBalance)||0; return db.ref('users/'+uid).update({realBalance:cur+amt}).then(()=> db.ref('deposits/'+k).update({status:'approved'})).then(()=>{alert('Approved +'+amt);}); }).catch(e=>{alert('Approve FAILED: '+e.message);}); }
+  else { db.ref('users').orderByChild('contact').equalTo(contact).once('value').then(s=>{ let updates=[]; s.forEach(c=>{ updates.push(db.ref('users/'+c.key).update({realBalance:(c.val().realBalance||0)+amt})); }); return Promise.all(updates).then(()=> db.ref('deposits/'+k).update({status:'approved'})).then(()=>{alert('Approved +'+amt);}); }).catch(e=>{alert('Approve FAILED: '+e.message);}); }
 }
 function approveWith(k,uid,contact,amt){
   if(!isAdmin) return;
-  if(uid){ db.ref('users/'+uid).once('value',s=>{ let cur=(s.val()&&s.val().realBalance)||0; db.ref('users/'+uid).update({realBalance:cur-amt}); db.ref('withdraws/'+k).update({status:'approved'}); alert('Withdraw approved'); }); }
-  else { db.ref('users').orderByChild('contact').equalTo(contact).once('value',s=>{ s.forEach(c=>{ db.ref('users/'+c.key).update({realBalance:(c.val().realBalance||0)-amt}); }); db.ref('withdraws/'+k).update({status:'approved'}); alert('Withdraw approved'); }); }
+  if(uid){ db.ref('users/'+uid).once('value').then(s=>{ let cur=(s.val()&&s.val().realBalance)||0; return db.ref('users/'+uid).update({realBalance:cur-amt}).then(()=> db.ref('withdraws/'+k).update({status:'approved'})).then(()=>{alert('Withdraw approved');}); }).catch(e=>{alert('FAILED: '+e.message);}); }
+  else { db.ref('users').orderByChild('contact').equalTo(contact).once('value').then(s=>{ let updates=[]; s.forEach(c=>{ updates.push(db.ref('users/'+c.key).update({realBalance:(c.val().realBalance||0)-amt})); }); return Promise.all(updates).then(()=> db.ref('withdraws/'+k).update({status:'approved'})).then(()=>{alert('Withdraw approved');}); }).catch(e=>{alert('FAILED: '+e.message);}); }
 }
 </script></body></html>
