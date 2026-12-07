@@ -162,9 +162,12 @@ function openDeposit(){if(!currentUser){alert('Please create account first');ope
 function closeDeposit(){document.getElementById('depositModal').style.display='none';}
 async function doDeposit(){
   let amt=parseFloat(document.getElementById('depositAmount').value);
-  let phone=document.getElementById('depositPhone').value.trim();
+  let phone=document.getElementById('depositPhone').value.replace(/\D/g,'');
+  if(phone.startsWith('0')) phone='254'+phone.slice(1);
+  if(phone.length===9) phone='254'+phone;
   if(!amt||amt<=0){alert('Enter valid amount');return;}
   if(!phone){alert('Enter phone number e.g. 0712345678');return;}
+  if(phone.length!==12||!phone.startsWith('254')){alert('Enter valid phone like 0712345678 or 254712345678');return;}
   try{
     let r=await fetch('/api/deposit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone,amount:amt})});
     let text=await r.text();
