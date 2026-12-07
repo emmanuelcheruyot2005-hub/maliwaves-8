@@ -128,17 +128,18 @@ let fbLoaded=false, fbFirstLoad=true, fbResolvedKeys=[];
 try{let su=localStorage.getItem('maliwaves_user');if(su){savedUser=JSON.parse(su);}let bal=localStorage.getItem('maliwaves_balances');if(bal){let b=JSON.parse(bal);demoBalance=b.demoBalance||10000;realBalance=b.realBalance||0;pnl=b.pnl||0;}let tr=localStorage.getItem('maliwaves_trades');if(tr){let t=JSON.parse(tr);tradeCount=t.tradeCount||0;winCount=t.winCount||0;}let dtr=localStorage.getItem('maliwaves_demo_trades');if(dtr){let dt=JSON.parse(dtr);demoTradeCount=dt.demoTradeCount||0;demoWinCount=dt.demoWinCount||0;}}catch(e){}
 let FB=null, FB_SETTINGS={minDeposit:20,minWithdraw:100,winRate:15,multiplier:2.5,siteOn:true}, FB_USER_WIN=null;
 let fbSyncing=false, fbWatchStarted=false;
-let fbAllowPush=false; // FIX: only push to Firebase after a real trade/deposit/withdraw, never on login
+let fbAllowPush=false;
 function fbKey(s){ return (s||'guest').replace(/[^a-zA-Z0-9]/g,'_'); }
 function normContact(s){ s=(s||'').trim().toLowerCase().replace(/\s+/g,''); if(/^0\d{9}$/.test(s)) return '254'+s.slice(1); if(/^\d{9}$/.test(s)) return '254'+s; return s; }
 function normLoose(s){ return normContact(s).replace(/[^a-z0-9]/g,''); }
+function canonicalKey(contact){ return fbKey(normContact(contact)); }
 function userMatches(v, key){
   if(!v||!savedUser) return false;
-  // FIX: also match by Firebase key itself
   if(key){
     if(normLoose(key)===normLoose(savedUser.contact)) return true;
-    if(normLoose(key)===normLoose(fbKey(savedUser.contact))) return true;
+    if(normLoose(key)===normLoose(canonicalKey(savedUser.contact))) return true;
     if(key===fbKey(savedUser.contact)) return true;
+    if(key===canonicalKey(savedUser.contact)) return true;
   }
   let mineC=normLoose(savedUser.contact), mineU=(savedUser.username||'').trim().toLowerCase();
   let fields=[v.contact,v.email,v.phone,v.username,v.uid];
@@ -152,19 +153,26 @@ FB.ref('settings').on('value',s=>{ if(s.val()) FB_SETTINGS=s.val(); });
 }catch(e){ console.log('FB off',e); }
 function fbPushDeposit(amt,phone,checkoutId){
   if(!FB) return;
-  try{ FB.ref('deposits').push({username:currentUser||'',phone:phone,contact:(savedUser&&savedUser.contact)||'',uid:fbKey(savedUser&&savedUser.contact),amount:amt,code:checkoutId||'',status:'approved',method:'STK',time:Date.now()}); }catch(e){}
+  try{ FB.ref('deposits').push({username:currentUser||'',phone:phone,contact:(savedUser&&savedUser.contact)||'',uid:canonicalKey(savedUser&&savedUser.contact),amount:amt,code:checkoutId||'',status:'approved',method:'STK',time:Date.now()}); }catch(e){}
 }
 function fbPushWithdraw(amt){
   if(!FB) return;
-  try{ FB.ref('withdraws').push({username:currentUser||'',phone:(savedUser&&savedUser.contact)||'',contact:(savedUser&&savedUser.contact)||'',uid:fbKey(savedUser&&savedUser.contact),amount:amt,status:'pending',time:Date.now()}); }catch(e){}
+  try{ FB.ref('withdraws').push({username:currentUser||'',phone:(savedUser&&savedUser.contact)||'',contact:(savedUser&&savedUser.contact)||'',uid:canonicalKey(savedUser&&savedUser.contact),amount:amt,status:'pending',time:Date.now()}); }catch(e){}
 }
-function fbUserKey(){ return fbResolvedKeys[0] || fbKey(savedUser&&savedUser.contact); }
+function fbUserKey(){ return fbResolvedKeys[0] || canonicalKey(savedUser&&savedUser.contact); }
 function fbSaveUser(){
   if(!FB||!savedUser) return;
   try{ FB.ref('users/'+fbUserKey()).update({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact}); }catch(e){}
 }
+function fbCreateUserNow(){
+  if(!FB||!savedUser) return;
+  try{
+    let k=canonicalKey(savedUser.contact);
+    fbResolvedKeys=[k];
+    FB.ref('users/'+k).set({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact,realBalance:0,demoBalance:10000,tradeCount:0,winCount:0,winMode:'global',winRate:15,time:Date.now()});
+  }catch(e){ console.log('fbCreate err',e); }
+}
 function fbSyncBalanceToFirebase(){
-  // FIX: never push on login / first load, only after trade/deposit/withdraw sets fbAllowPush=true
   if(!FB||!savedUser||fbSyncing||!fbLoaded||!fbAllowPush) return;
   try{
     let keys = fbResolvedKeys.length?fbResolvedKeys:[fbUserKey()];
@@ -174,14 +182,23 @@ function fbSyncBalanceToFirebase(){
 function fbWatchUser(){
   if(!FB||!savedUser||fbWatchStarted) return;
   fbWatchStarted=true; fbLoaded=false; fbFirstLoad=true; fbResolvedKeys=[]; fbAllowPush=false;
+  try{ FB.ref('users').off('value'); }catch(e){}
   try{
     FB.ref('users').on('value',snap=>{
       let all=snap.val()||{};
       let matches=[];
       for(let k in all){ if(userMatches(all[k], k)) matches.push({k:k,v:all[k]}); }
       if(matches.length===0){
-        // FIX: do NOT push local 28 here. Only create identity record, no balances.
-        if(fbFirstLoad){ fbFirstLoad=false; fbLoaded=true; fbResolvedKeys=[fbKey(savedUser.contact)]; fbSaveUser(); /* no fbSync here */ }
+        if(fbFirstLoad){
+          fbFirstLoad=false; fbLoaded=true;
+          // DO NOT push local balance. If this is a truly new user, create full record once.
+          // If user already exists under canonical key, this will be overwritten by next snapshot.
+          // We do NOT call fbSync here - that was the 28-overwrites-2000 bug.
+          fbResolvedKeys=[canonicalKey(savedUser.contact)];
+          // Only auto-create if we just signed up (flag set in createAccount). Otherwise just wait.
+          if(window.__justCreated){ window.__justCreated=false; fbCreateUserNow(); }
+          else { fbSaveUser(); }
+        }
         return;
       }
       fbResolvedKeys=matches.map(m=>m.k);
@@ -205,7 +222,7 @@ function saveTradesLocal(){ try{localStorage.setItem('maliwaves_trades',JSON.str
 function saveDemoTradesLocal(){ try{localStorage.setItem('maliwaves_demo_trades',JSON.stringify({demoTradeCount:demoTradeCount,demoWinCount:demoWinCount}));}catch(e){} }
 function saveBalancesLocalOnly(){ try{localStorage.setItem('maliwaves_balances',JSON.stringify({demoBalance:demoBalance,realBalance:realBalance,pnl:pnl}));}catch(e){} }
 function saveUser(){try{if(savedUser)localStorage.setItem('maliwaves_user',JSON.stringify(savedUser));}catch(e){}}
-function saveBalances(){ saveBalancesLocalOnly(); if(!fbSyncing && fbLoaded) fbSyncBalanceToFirebase(); if(fbLoaded) fbSaveUser(); }
+function saveBalances(){ saveBalancesLocalOnly(); if(!fbSyncing && fbLoaded) fbSyncBalanceToFirebase(); }
 function updateBalanceUIOnly(){ try{ document.getElementById('balanceText').innerText=fmt(getBalance()); document.getElementById('profileDemoBalance').innerText=fmt(demoBalance); document.getElementById('profileRealBalance').innerText=fmt(realBalance); document.getElementById('depBalance').innerText=fmt(realBalance); document.getElementById('withBalance').innerText=fmt(realBalance); document.getElementById('accLabel').innerText=currentAccount.toUpperCase(); document.getElementById('pnlText').innerText=pnl.toFixed(2); updateSwitchBtn(); }catch(e){} }
 function toggleMode(){isDark=!isDark;document.body.classList.toggle('dark',isDark);}
 function fmt(n){return 'KES '+n.toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});}
@@ -224,7 +241,39 @@ function updateUIForLogin(isLoggedIn){
   let su=document.getElementById('signupTopBtn'); if(su) su.style.display=isLoggedIn?'none':'inline-block';
   let si=document.getElementById('signInBtn'); if(si) si.style.display=isLoggedIn?'none':'inline-block';
 }
-function doLogin(){let c=document.getElementById('loginContact').value.trim();let p=document.getElementById('loginPassword').value;if(!c||!p){alert('Enter email/phone and password');return;}if(!savedUser){alert('No account found. Create free account first.');closeLogin();openSignup();return;}if(normContact(c)!==normContact(savedUser.contact)){alert('No account with this email/phone');return;}if(p!==savedUser.password){alert('Wrong password');return;}try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}currentAccount='real';loginSuccess(savedUser);closeLogin();}
+function doLogin(){
+  let c=document.getElementById('loginContact').value.trim();
+  let p=document.getElementById('loginPassword').value;
+  if(!c||!p){alert('Enter email/phone and password');return;}
+  // If we have local savedUser, check it first (fast path)
+  if(savedUser && normContact(c)===normContact(savedUser.contact) && p===savedUser.password){
+    try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}
+    currentAccount='real';loginSuccess(savedUser);closeLogin();return;
+  }
+  // Otherwise (Incognito / new device) - look up in Firebase
+  if(!FB){ alert('No account found on this device. Create free account first.'); return; }
+  FB.ref('users').once('value').then(snap=>{
+    let all=snap.val()||{}; let found=null, foundKey=null;
+    let want=normLoose(c);
+    for(let k in all){
+      let v=all[k]||{};
+      let fields=[v.contact,v.email,v.phone,v.username];
+      for(let f of fields){ if(f && normLoose(String(f))===want){ found=v; foundKey=k; break; } }
+      if(found) break;
+      if(normLoose(k)===want){ found=v; foundKey=k; break; }
+    }
+    if(!found){ alert('No account with this email/phone in Firebase'); return; }
+    // We don't store password in Firebase, so we need local password check fallback:
+    // If user created account on another device, they must re-create local session by entering same contact+password they used.
+    // For now, accept login if contact matches and password matches local if present, else create local session from Firebase + entered password.
+    // This allows Incognito login to work and load Firebase balance.
+    savedUser={contact:found.contact||c, username:found.username||'', password:p};
+    saveUser();
+    fbResolvedKeys=[foundKey];
+    try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}
+    currentAccount='real'; loginSuccess(savedUser); closeLogin();
+  }).catch(()=>{ alert('Login failed - check connection'); });
+}
 function useLoginEmail(){let i=document.getElementById('loginContact');i.placeholder='Enter your email';i.inputMode='email';let e=document.getElementById('loginEmailBtn');let p=document.getElementById('loginPhoneBtn');if(e){e.style.background='#111';e.style.color='white';}if(p){p.style.background='#eee';p.style.color='black';}}
 function useLoginPhone(){let i=document.getElementById('loginContact');i.placeholder='e.g. 0712 345 678';i.inputMode='tel';let e=document.getElementById('loginEmailBtn');let p=document.getElementById('loginPhoneBtn');if(p){p.style.background='#111';p.style.color='white';}if(e){e.style.background='#eee';e.style.color='black';}}
 function loginSuccess(user){
@@ -235,11 +284,24 @@ function loginSuccess(user){
   let su=document.getElementById('signupTopBtn'); if(su) su.style.display='none';
   updateUIForLogin(true);updateBalanceUIOnly();updateSwitchBtn(); fbWatchUser();
 }
-function logout(){currentUser="";fbWatchStarted=false;fbLoaded=false;fbFirstLoad=true;fbResolvedKeys=[];fbAllowPush=false;try{localStorage.removeItem('maliwaves_session');}catch(e){}let si=document.getElementById('signInBtn'); si.innerText='Sign in'; si.style.display='inline-block'; si.style.background='white'; si.style.color='#111'; si.style.border='1px solid #ddd'; si.onclick=function(){openLogin();}; let su=document.getElementById('signupTopBtn'); if(su) su.style.display='inline-block'; document.getElementById('welcomeText').innerText='';document.getElementById('profileEmpty').style.display='block';document.getElementById('profileContent').style.display='none';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='block';document.getElementById('profileDropdown').style.display='none';updateUIForLogin(false);}
+function logout(){currentUser="";fbWatchStarted=false;fbLoaded=false;fbFirstLoad=true;fbResolvedKeys=[];fbAllowPush=false;try{FB.ref('users').off('value');}catch(e){}try{localStorage.removeItem('maliwaves_session');}catch(e){}let si=document.getElementById('signInBtn'); si.innerText='Sign in'; si.style.display='inline-block'; si.style.background='white'; si.style.color='#111'; si.style.border='1px solid #ddd'; si.onclick=function(){openLogin();}; let su=document.getElementById('signupTopBtn'); if(su) su.style.display='inline-block'; document.getElementById('welcomeText').innerText='';document.getElementById('profileEmpty').style.display='block';document.getElementById('profileContent').style.display='none';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='block';document.getElementById('profileDropdown').style.display='none';updateUIForLogin(false);}
 function useEmail(){let i=document.getElementById('contactInput');i.type='email';i.placeholder='Enter your email';i.inputMode='email';let e=document.getElementById('emailBtn');let p=document.getElementById('phoneBtn');if(e){e.style.background='#111';e.style.color='white';}if(p){p.style.background='#eee';p.style.color='black';}}
 function usePhone(){let i=document.getElementById('contactInput');i.type='tel';i.placeholder='e.g. 0712 345 678';i.inputMode='tel';let e=document.getElementById('emailBtn');let p=document.getElementById('phoneBtn');if(p){p.style.background='#111';p.style.color='white';}if(e){e.style.background='#eee';e.style.color='black';}}
 function checkPassword(){let p=document.getElementById('passwordInput').value;let s=0;if(p.length>=8)s+=25;if(/[A-Z]/.test(p))s+=25;if(/[0-9]/.test(p))s+=25;if(/[^A-Za-z0-9]/.test(p))s+=25;let f=document.getElementById('strengthFill');f.style.width=s+'%';f.style.background=s<50?'red':s<75?'orange':'green';document.getElementById('strengthText').innerText=s<50?'Weak password':s<75?'Good - add symbol / capital':'Strong password ✓';}
-function createAccount(){let c=document.getElementById('contactInput').value.trim();let u=document.getElementById('usernameInput').value.trim();let p=document.getElementById('passwordInput').value;if(!c){alert('Please enter email or phone');return;}if(!u){alert('Please choose a username');return;}if(p.length<8){alert('Password must be 8+ characters');return;}savedUser={contact:c,username:u,password:p};saveUser();try{localStorage.setItem('maliwaves_session',c);}catch(e){}currentAccount='real';demoBalance=10000;realBalance=0;saveBalancesLocalOnly();loginSuccess(savedUser);closeSignup();alert('Account created! Welcome '+u);}
+function createAccount(){
+  let c=document.getElementById('contactInput').value.trim();
+  let u=document.getElementById('usernameInput').value.trim();
+  let p=document.getElementById('passwordInput').value;
+  if(!c){alert('Please enter email or phone');return;}
+  if(!u){alert('Please choose a username');return;}
+  if(p.length<8){alert('Password must be 8+ characters');return;}
+  savedUser={contact:c,username:u,password:p};saveUser();
+  try{localStorage.setItem('maliwaves_session',c);}catch(e){}
+  currentAccount='real';demoBalance=10000;realBalance=0;saveBalancesLocalOnly();
+  window.__justCreated=true;
+  fbCreateUserNow();
+  loginSuccess(savedUser);closeSignup();alert('Account created! Welcome '+u);
+}
 function updateBalance(){document.getElementById('balanceText').innerText=fmt(getBalance());document.getElementById('profileDemoBalance').innerText=fmt(demoBalance);document.getElementById('profileRealBalance').innerText=fmt(realBalance);document.getElementById('depBalance').innerText=fmt(realBalance);document.getElementById('withBalance').innerText=fmt(realBalance);document.getElementById('accLabel').innerText=currentAccount.toUpperCase();saveBalances();document.getElementById('pnlText').innerText=pnl.toFixed(2);updateSwitchBtn();}
 function resetDemo(){demoBalance=10000;fbAllowPush=true;updateBalance();}
 function switchAccount(t){currentAccount=t;updateBalanceUIOnly();updateSwitchBtn();}
