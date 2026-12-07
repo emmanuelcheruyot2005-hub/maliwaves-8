@@ -1,9 +1,19 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin - Maliwaves</title>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <style>body{font-family:Arial;background:#111;padding:15px;color:#fff}input,button{padding:10px;margin:5px;border-radius:8px;border:none}button{background:#22c55e;font-weight:bold}.card{background:#1e293b;padding:12px;border-radius:10px;margin:8px 0}</style>
 </head><body>
 <h2>👑 Admin - Maliwaves</h2>
+<div id="loginBox" class="card">
+<h3>🔐 Admin Login</h3>
+<input id="adminEmail" type="email" placeholder="admin@maliwaves.com" style="width:90%">
+<input id="adminPass" type="password" placeholder="Admin Password" style="width:90%"><br>
+<button onclick="adminLogin()">Login as Admin</button>
+<p id="loginMsg" style="color:#fca5a5;font-size:13px;"></p>
+</div>
+<div id="adminContent" style="display:none;">
+<button onclick="adminLogout()" style="background:#ef4444;color:white;">Log Out</button>
 <div class="card"><h3>⚙️ Settings</h3>
 Min Deposit <input id="minDep" type="number" value="20">
 Min Withdraw <input id="minWith" type="number" value="100">
@@ -13,7 +23,9 @@ Win Rate % <input id="winRate" type="number" value="50">
 <div class="card"><h3>👥 All Users (<span id="uCount">0</span>)</h3><div id="users"></div></div>
 <div class="card"><h3>💰 Deposits</h3><div id="deps"></div></div>
 <div class="card"><h3>🏧 Withdraws</h3><div id="withs"></div></div>
+</div>
 <script>
+const ADMIN_UID = "2pMUcZaQ53c8kthODHNL5edqRjF3";
 const firebaseConfig = {
   apiKey: "AIzaSyCJy_RVo3SH7qVG-aWITGwmc3r2mV3Dwhg",
   authDomain: "maliwaves.firebaseapp.com",
@@ -24,13 +36,50 @@ const firebaseConfig = {
   appId: "1:825789262065:web:3f8d87354b4ae02218e150",
   measurementId: "G-RED583VY3E"
 };
-firebase.initializeApp(firebaseConfig); const db=firebase.database();
+firebase.initializeApp(firebaseConfig); const db=firebase.database(); const auth=firebase.auth();
+let isAdmin = false;
+function showAdminUI(on){
+  document.getElementById('loginBox').style.display = on ? 'none' : 'block';
+  document.getElementById('adminContent').style.display = on ? 'block' : 'none';
+  if(on) startListeners();
+}
+async function adminLogin(){
+  let e=document.getElementById('adminEmail').value.trim();
+  let p=document.getElementById('adminPass').value;
+  if(!e||!p){ document.getElementById('loginMsg').innerText='Enter email and password'; return; }
+  try{
+    let cred = await auth.signInWithEmailAndPassword(e,p);
+    if(cred.user.uid !== ADMIN_UID){ await auth.signOut(); document.getElementById('loginMsg').innerText='This account is NOT admin.'; return; }
+    isAdmin=true; showAdminUI(true);
+  }catch(err){ document.getElementById('loginMsg').innerText=err.message; }
+}
+async function adminLogout(){ await auth.signOut(); isAdmin=false; showAdminUI(false); }
+auth.onAuthStateChanged(user=>{
+  if(user && user.uid === ADMIN_UID){ isAdmin=true; showAdminUI(true); }
+  else { isAdmin=false; showAdminUI(false); }
+});
+function startListeners(){
 db.ref('settings').on('value',s=>{ if(s.val()){ document.getElementById('minDep').value=s.val().minDeposit||20; document.getElementById('minWith').value=s.val().minWithdraw||100; document.getElementById('winRate').value=s.val().winRate||50; document.getElementById('siteOn').checked=s.val().siteOn!==false; }});
-function saveSettings(){ db.ref('settings').set({minDeposit:Number(document.getElementById('minDep').value), minWithdraw:Number(document.getElementById('minWith').value), winRate:Number(document.getElementById('winRate').value), siteOn:document.getElementById('siteOn').checked}); alert('Saved!'); }
 db.ref('users').on('value',s=>{ const d=s.val()||{}; document.getElementById('uCount').innerText=Object.keys(d).length; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username||d[k].name} - ${d[k].contact||d[k].phone} - Demo:${d[k].demoBalance||0} Real:${d[k].realBalance||0} - ${d[k].createdAt||''}<br>Real Balance: <input id="bal_${k}" value="${d[k].realBalance||0}" style="width:80px"><button onclick="setBal('${k}')">Set Real Balance</button></div>`; } document.getElementById('users').innerHTML=h||'No users yet'; });
-function setBal(k){ const v=Number(document.getElementById('bal_'+k).value); db.ref('users/'+k).update({realBalance:v}); alert('Updated'); }
-db.ref('deposits').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username} ${d[k].phone} - ${d[k].amount} - Code:${d[k].code} - ${d[k].status} <button onclick="approveDep('${k}','${d[k].contact}',${d[k].amount})">Approve</button></div>`; } document.getElementById('deps').innerHTML=h||'No deposits'; });
-function approveDep(k,contact,amt){ db.ref('users').orderByChild('contact').equalTo(contact).once('value',s=>{ s.forEach(c=>{ db.ref('users/'+c.key).update({realBalance:(c.val().realBalance||0)+amt}); }); db.ref('deposits/'+k).update({status:'approved'}); alert('Approved +'+amt); }); }
-db.ref('withdraws').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username} ${d[k].phone} - ${d[k].amount} - ${d[k].status} <button onclick="approveWith('${k}','${d[k].contact}',${d[k].amount})">Approve & Deduct</button></div>`; } document.getElementById('withs').innerHTML=h||'No withdraws'; });
-function approveWith(k,contact,amt){ db.ref('users').orderByChild('contact').equalTo(contact).once('value',s=>{ s.forEach(c=>{ db.ref('users/'+c.key).update({realBalance:(c.val().realBalance||0)-amt}); }); db.ref('withdraws/'+k).update({status:'approved'}); alert('Withdraw approved'); }); }
+db.ref('deposits').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username||''} ${d[k].phone||''} - ${d[k].amount} - Code:${d[k].code||''} - ${d[k].status||''} <button onclick="approveDep('${k}','${d[k].uid||''}','${d[k].contact||''}',${d[k].amount})">Approve</button></div>`; } document.getElementById('deps').innerHTML=h||'No deposits'; });
+db.ref('withdraws').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username||''} ${d[k].phone||''} - ${d[k].amount} - ${d[k].status||''} <button onclick="approveWith('${k}','${d[k].uid||''}','${d[k].contact||''}',${d[k].amount})">Approve & Deduct</button></div>`; } document.getElementById('withs').innerHTML=h||'No withdraws'; });
+}
+function saveSettings(){ if(!isAdmin) return; db.ref('settings').set({minDeposit:Number(document.getElementById('minDep').value), minWithdraw:Number(document.getElementById('minWith').value), winRate:Number(document.getElementById('winRate').value), siteOn:document.getElementById('siteOn').checked}); alert('Saved!'); }
+function setBal(k){ if(!isAdmin) return; const v=Number(document.getElementById('bal_'+k).value); db.ref('users/'+k).update({realBalance:v}); alert('Updated'); }
+function approveDep(k,uid,contact,amt){
+  if(!isAdmin) return;
+  if(uid){
+    db.ref('users/'+uid).once('value',s=>{ let cur=(s.val()&&s.val().realBalance)||0; db.ref('users/'+uid).update({realBalance:cur+amt}); db.ref('deposits/'+k).update({status:'approved'}); alert('Approved +'+amt); });
+  } else {
+    db.ref('users').orderByChild('contact').equalTo(contact).once('value',s=>{ s.forEach(c=>{ db.ref('users/'+c.key).update({realBalance:(c.val().realBalance||0)+amt}); }); db.ref('deposits/'+k).update({status:'approved'}); alert('Approved +'+amt); });
+  }
+}
+function approveWith(k,uid,contact,amt){
+  if(!isAdmin) return;
+  if(uid){
+    db.ref('users/'+uid).once('value',s=>{ let cur=(s.val()&&s.val().realBalance)||0; db.ref('users/'+uid).update({realBalance:cur-amt}); db.ref('withdraws/'+k).update({status:'approved'}); alert('Withdraw approved'); });
+  } else {
+    db.ref('users').orderByChild('contact').equalTo(contact).once('value',s=>{ s.forEach(c=>{ db.ref('users/'+c.key).update({realBalance:(c.val().realBalance||0)-amt}); }); db.ref('withdraws/'+k).update({status:'approved'}); alert('Withdraw approved'); });
+  }
+}
 </script></body></html>
