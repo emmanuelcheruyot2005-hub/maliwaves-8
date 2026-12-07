@@ -47,10 +47,9 @@ canvas{width:100%;height:330px;display:block;background:white}
 input,select{width:100%;padding:11px;margin-bottom:10px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;background:white;color:#111}
 .accToggle{display:flex;gap:8px;align-items:center;background:#f1f1f1;padding:6px 8px 6px 12px;border-radius:20px}
 .accToggle b{font-size:14px}
-.accSwitchBtn{width:36px;height:36px;border-radius:50%;border:none;background:#111;color:white;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1}
+.accSwitchBtn{width:38px;height:38px;min-width:38px;border-radius:50%;border:2px solid #111;background:#111;color:white;font-size:20px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 .hiddenBeforeLogin{display:none!important}
 .lockedMsg{background:#fff7ed;border:1px solid #fed7aa;padding:12px;border-radius:10px;margin:0 12px 12px;text-align:center;font-size:14px}
-/* Header Deposit / Withdraw - between logo and dark/light button */
 .headerWallet{display:flex;gap:6px;align-items:center}
 .headerWallet button{padding:7px 12px;border:none;border-radius:20px;font-weight:bold;cursor:pointer;color:white;font-size:13px}
 .headerWallet .hDeposit{background:#00b96e}
@@ -63,7 +62,7 @@ body.dark .balanceBar{background:#0f0f0f}
 body.dark .balanceBox{background:#1a1a1a;border-color:#333}
 body.dark .accToggle{background:#222}
 body.dark .accToggle b{color:white}
-body.dark .accSwitchBtn{background:white;color:black}
+body.dark .accSwitchBtn{background:white;color:black;border-color:white}
 body.dark input,body.dark select{background:#222;color:white;border-color:#333}
 body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
 </style>
@@ -71,7 +70,6 @@ body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
 <body>
 <header>
   <div class="logo">Mali<span>waves</span></div>
-  <!-- 1. DEPOSIT / WITHDRAW - between logo and dark/light button, only after login -->
   <div id="headerWalletBtns" class="headerWallet hiddenBeforeLogin">
     <button class="hDeposit" onclick="openDeposit()">+ Deposit</button>
     <button class="hWithdraw" onclick="openWithdraw()">- Withdraw</button>
@@ -103,10 +101,11 @@ body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
     </div>
   </div>
 </header>
-<div id="balanceBar" class="balanceBar hiddenBeforeLogin"><div class="balanceBox"><div class="balanceLeft"><span style="color:#666;font-size:13px;">Balance</span><b id="balanceText">KES 10,000.00</b><span id="accLabel" style="font-size:11px;background:#00b96e;color:white;padding:3px 8px;border-radius:10px;font-weight:bold;">DEMO</span></div></div></div>
+<!-- BALANCE + SWITCH: Button is RIGHT of DEMO / REAL, circular -->
+<div id="balanceBar" class="balanceBar hiddenBeforeLogin"><div class="balanceBox"><div class="balanceLeft"><span style="color:#666;font-size:13px;">Balance</span><b id="balanceText">KES 10,000.00</b><span id="accLabel" style="font-size:11px;background:#00b96e;color:white;padding:3px 8px;border-radius:10px;font-weight:bold;">DEMO</span><button id="accSwitchBtn" class="accSwitchBtn" onclick="toggleAccount()" title="Switch Real / Demo">⇄</button></div></div></div>
 <div class="topRate"><b id="topRate">-0.6134</b><span id="topPct">-61.34%</span></div>
 <div class="timeRow"><div class="timeBtns"><button id="btn30s" onclick="changeTime('30s','btn30s')">30s</button><button id="btn1m" onclick="changeTime('1m','btn1m')">1m</button><button id="btn2m" class="active" onclick="changeTime('2m','btn2m')">2m</button><button id="btn5m" onclick="changeTime('5m','btn5m')">5m</button></div><div class="rateBox">Rate: <b id="rateText" style="color:#f43f5e;">-0.6134</b></div></div>
-<div class="main"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><!-- 2. SIMPLE SWITCH - text on left, circular switch on right --><div id="accToggleWrap" class="accToggle hiddenBeforeLogin"><b id="accNameLabel">Demo Acc</b><button id="accSwitchBtn" class="accSwitchBtn" onclick="toggleAccount()" title="Switch Real / Demo">⇄</button></div><div id="welcomeText" style="font-size:13px;color:#666;"></div></div></div>
+<div class="main"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><b id="accNameLabel">Demo Acc</b><div id="welcomeText" style="font-size:13px;color:#666;"></div></div></div>
 <div class="chartCard"><div style="position:relative;"><canvas id="chart"></canvas><div id="tradePopup" class="tradePopup"></div></div><p style="font-size:13px;color:#666;margin:6px 0 0;">Volatility 100 (1s) Index</p></div>
 <div id="lockedMsg" class="lockedMsg">🔒 Create a free account to unlock trading, Demo & Real balances.<br><button onclick="openSignup()" style="margin-top:8px;padding:10px 18px;background:#00b96e;color:white;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Create free account →</button></div>
 <div id="tradeCard" class="tradeCard hiddenBeforeLogin"><label style="font-size:13px;color:#333;">Stake Amount (KES)</label><div class="stakeRow"><input id="stakeAmount" type="number" value="100"><button onclick="setStake(500,this)">500</button><button onclick="setStake(1000,this)">1,000</button><button onclick="setStake(2500,this)">2,500</button></div><div class="durationRow"><div>🕒 DURATION &nbsp;<b>3</b></div><div>P&L KES &nbsp;<b id="pnlText">0.00</b></div></div><div class="buySell"><button class="buy" onclick="placeTrade('BUY')">BUY</button><button class="sell" onclick="placeTrade('SELL')">SELL</button></div><p id="tradeResult" style="font-weight:bold;text-align:center;margin:10px 0 0;"></p></div>
@@ -130,12 +129,11 @@ function closeSignup(){document.getElementById('signupModal').style.display='non
 function openLogin(){document.getElementById('loginModal').style.display='flex';}
 function closeLogin(){document.getElementById('loginModal').style.display='none';}
 function updateUIForLogin(isLoggedIn){
-  ['balanceBar','tradeCard','accToggleWrap','headerWalletBtns'].forEach(id=>{let el=document.getElementById(id);if(el)el.classList.toggle('hiddenBeforeLogin',!isLoggedIn);});
+  ['balanceBar','tradeCard','headerWalletBtns'].forEach(id=>{let el=document.getElementById(id);if(el)el.classList.toggle('hiddenBeforeLogin',!isLoggedIn);});
   let lm=document.getElementById('lockedMsg'); if(lm) lm.style.display=isLoggedIn?'none':'block';
   let bs=document.getElementById('bottomSignup'); if(bs) bs.style.display=isLoggedIn?'none':'block';
   let su=document.getElementById('signupTopBtn'); if(su) su.style.display=isLoggedIn?'none':'inline-block';
   let si=document.getElementById('signInBtn'); if(si) si.style.display=isLoggedIn?'none':'inline-block';
-  if(isLoggedIn){ let hi=document.createElement('span'); }
 }
 function doLogin(){let c=document.getElementById('loginContact').value.trim();let p=document.getElementById('loginPassword').value;if(!c||!p){alert('Enter email/phone and password');return;}if(!savedUser){alert('No account found. Create free account first.');closeLogin();openSignup();return;}if(c!==savedUser.contact){alert('No account with this email/phone');return;}if(p!==savedUser.password){alert('Wrong password');return;}try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}loginSuccess(savedUser);closeLogin();}
 function loginSuccess(user){
