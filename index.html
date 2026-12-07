@@ -117,8 +117,9 @@ body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
 <div id="withdrawModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:320px;color:black;"><h3>- Withdraw (KES) - Real Acc</h3><p>Real Balance: <b id="withBalance">KES 0.00</b></p><label style="font-size:13px;color:#333;">Select Payment Method</label><select id="withdrawMethod"><option value="">-- Select from --</option><option value="mpesa">M-Pesa</option><option value="airtel">Airtel Money</option><option value="bank">Bank Transfer</option></select><input id="withdrawAmount" type="number" placeholder="Enter amount in KES"><button onclick="doWithdraw()" style="width:100%;padding:12px;background:#f43f5e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Withdraw</button><button onclick="closeWithdraw()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
 <script>
 let demoBalance=10000, realBalance=0, currentAccount='demo', currentUser="", savedUser=null, wavePoints=[], lastVal=0.8, isDark=false, pnl=0;
-try{let su=localStorage.getItem('maliwaves_user');if(su){savedUser=JSON.parse(su);}let bal=localStorage.getItem('maliwaves_balances');if(bal){let b=JSON.parse(bal);demoBalance=b.demoBalance||10000;realBalance=b.realBalance||0;pnl=b.pnl||0;}}catch(e){}
-let FB=null, FB_SETTINGS={minDeposit:20,minWithdraw:100,winRate:15,siteOn:true}, FB_USER_WIN=null;
+let tradeCount=0, winCount=0;
+try{let su=localStorage.getItem('maliwaves_user');if(su){savedUser=JSON.parse(su);}let bal=localStorage.getItem('maliwaves_balances');if(bal){let b=JSON.parse(bal);demoBalance=b.demoBalance||10000;realBalance=b.realBalance||0;pnl=b.pnl||0;}let tr=localStorage.getItem('maliwaves_trades');if(tr){let t=JSON.parse(tr);tradeCount=t.tradeCount||0;winCount=t.winCount||0;}}catch(e){}
+let FB=null, FB_SETTINGS={minDeposit:20,minWithdraw:100,winRate:15,multiplier:1,siteOn:true}, FB_USER_WIN=null;
 let fbSyncing=false, fbWatchStarted=false;
 function fbKey(s){ return (s||'guest').replace(/[^a-zA-Z0-9]/g,'_'); }
 try{
@@ -140,13 +141,14 @@ function fbSaveUser(){
 }
 function fbSyncBalanceToFirebase(){
   if(!FB||!savedUser||fbSyncing) return;
-  try{ FB.ref('users/'+fbKey(savedUser.contact)).update({realBalance:realBalance,demoBalance:demoBalance}); }catch(e){}
+  try{ FB.ref('users/'+fbKey(savedUser.contact)).update({realBalance:realBalance,demoBalance:demoBalance,tradeCount:tradeCount,winCount:winCount}); }catch(e){}
 }
 function fbWatchUser(){
   if(!FB||!savedUser||fbWatchStarted) return;
   fbWatchStarted=true;
-  try{ FB.ref('users/'+fbKey(savedUser.contact)).on('value',s=>{ let v=s.val(); if(!v) return; FB_USER_WIN=v; let nbReal=(v.realBalance!=null?Number(v.realBalance):realBalance); let nbDemo=(v.demoBalance!=null?Number(v.demoBalance):demoBalance); if(nbReal!==realBalance||nbDemo!==demoBalance){ fbSyncing=true; realBalance=nbReal; demoBalance=nbDemo; saveBalancesLocalOnly(); updateBalanceUIOnly(); setTimeout(()=>{fbSyncing=false;},500); } }); }catch(e){}
+  try{ FB.ref('users/'+fbKey(savedUser.contact)).on('value',s=>{ let v=s.val(); if(!v) return; FB_USER_WIN=v; if(v.tradeCount!=null && Number(v.tradeCount)>tradeCount){ tradeCount=Number(v.tradeCount); winCount=Number(v.winCount||0); saveTradesLocal(); } let nbReal=(v.realBalance!=null?Number(v.realBalance):realBalance); let nbDemo=(v.demoBalance!=null?Number(v.demoBalance):demoBalance); if(nbReal!==realBalance||nbDemo!==demoBalance){ fbSyncing=true; realBalance=nbReal; demoBalance=nbDemo; saveBalancesLocalOnly(); updateBalanceUIOnly(); setTimeout(()=>{fbSyncing=false;},500); } }); }catch(e){}
 }
+function saveTradesLocal(){ try{localStorage.setItem('maliwaves_trades',JSON.stringify({tradeCount:tradeCount,winCount:winCount}));}catch(e){} }
 function saveBalancesLocalOnly(){ try{localStorage.setItem('maliwaves_balances',JSON.stringify({demoBalance:demoBalance,realBalance:realBalance,pnl:pnl}));}catch(e){} }
 function saveUser(){try{if(savedUser)localStorage.setItem('maliwaves_user',JSON.stringify(savedUser));}catch(e){}}
 function saveBalances(){ saveBalancesLocalOnly(); if(!fbSyncing) fbSyncBalanceToFirebase(); fbSaveUser(); }
@@ -245,7 +247,25 @@ function closeWithdraw(){document.getElementById('withdrawModal').style.display=
 function doWithdraw(){let method=document.getElementById('withdrawMethod').value;if(!method){alert('Please select payment method');return;}let amt=parseFloat(document.getElementById('withdrawAmount').value);if(!amt||amt<=0){alert('Enter valid amount');return;}if(FB_SETTINGS.minWithdraw && amt < FB_SETTINGS.minWithdraw){alert('Min withdraw is KES '+FB_SETTINGS.minWithdraw);return;}if(amt>realBalance){alert('Not enough Real balance');return;}realBalance-=amt;updateBalance();fbPushWithdraw(amt);closeWithdraw();alert('Withdraw request sent! Wait for Admin approval.');}
 function setStake(v,btn){document.getElementById('stakeAmount').value=v;document.querySelectorAll('.stakeRow button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');}
 function showTradePopup(win,dir,amount){let pop=document.getElementById('tradePopup');if(win){pop.style.background='#00b96e';pop.innerHTML='✅ WIN!<br>'+dir+'<br>+'+fmt(amount);}else{pop.style.background='#f43f5e';pop.innerHTML='❌ LOSS!<br>'+dir+'<br>-'+fmt(amount);}pop.style.color='white';pop.style.display='block';clearTimeout(pop._t);pop._t=setTimeout(()=>{pop.style.display='none';},3500);}
-function placeTrade(dir){if(!currentUser){alert('Create account first to trade');openSignup();return;}let stake=parseFloat(document.getElementById('stakeAmount').value);if(!stake||stake<=0){alert('Enter stake');return;}if(stake>getBalance()){alert('Not enough balance: '+fmt(getBalance()));return;}let _wr=15;if(FB_USER_WIN){if(FB_USER_WIN.winMode==='forceWin')_wr=100;else if(FB_USER_WIN.winMode==='forceLose')_wr=0;else if(FB_USER_WIN.winMode==='custom')_wr=Number(FB_USER_WIN.winRate||15);else _wr=Number(FB_SETTINGS.winRate||15);}else _wr=Number(FB_SETTINGS.winRate||15);let win=Math.random()*100 < _wr;let profit=Math.round(stake*0.9);let r=document.getElementById('tradeResult');if(win){setBalance(getBalance()+profit);pnl+=profit;r.style.color='#00b96e';r.innerText='✅ WIN! '+dir+' +'+fmt(profit);showTradePopup(true,dir,profit);}else{setBalance(getBalance()-stake);pnl-=stake;r.style.color='#f43f5e';r.innerText='❌ LOSS! '+dir+' -'+fmt(stake);showTradePopup(false,dir,stake);}document.getElementById('pnlText').innerText=pnl.toFixed(2);updateBalance();}
+function decideWin(_wr, mode){
+  if(mode==='forceWin') return true;
+  if(mode==='forceLose') return false;
+  let wr=Math.max(0,Math.min(100,Number(_wr||0)));
+  if(wr<=0) return false;
+  if(wr>=100) return true;
+  let posInCycle = tradeCount % 100;
+  let winsBefore = Math.floor(posInCycle * wr / 100);
+  let winsAfter = Math.floor((posInCycle + 1) * wr / 100);
+  return winsAfter > winsBefore;
+}
+function getMultiplier(mode){
+  let m = 1;
+  if(FB_USER_WIN && FB_USER_WIN.multiplier!=null) m = Number(FB_USER_WIN.multiplier);
+  else if(FB_SETTINGS && FB_SETTINGS.multiplier!=null) m = Number(FB_SETTINGS.multiplier);
+  else m = 1;
+  if(isNaN(m)) m=1; if(m<1)m=1; if(m>5)m=5; return m;
+}
+function placeTrade(dir){if(!currentUser){alert('Create account first to trade');openSignup();return;}let stake=parseFloat(document.getElementById('stakeAmount').value);if(!stake||stake<=0){alert('Enter stake');return;}if(stake>getBalance()){alert('Not enough balance: '+fmt(getBalance()));return;}let _wr=15;let _mode='global';if(FB_USER_WIN){_mode=FB_USER_WIN.winMode||'global';if(_mode==='forceWin')_wr=100;else if(_mode==='forceLose')_wr=0;else if(_mode==='custom')_wr=Number(FB_USER_WIN.winRate||15);else _wr=Number(FB_SETTINGS.winRate||15);}else _wr=Number(FB_SETTINGS.winRate||15);let mult=getMultiplier(_mode);let win=decideWin(_wr,_mode);let profit=Math.round(stake*mult);tradeCount++; if(win) winCount++; saveTradesLocal(); let r=document.getElementById('tradeResult');if(win){setBalance(getBalance()+profit);pnl+=profit;r.style.color='#00b96e';r.innerText='✅ WIN! '+dir+' +'+fmt(profit)+' (x'+mult+')';showTradePopup(true,dir,profit);}else{setBalance(getBalance()-stake);pnl-=stake;r.style.color='#f43f5e';r.innerText='❌ LOSS! '+dir+' -'+fmt(stake);showTradePopup(false,dir,stake);}document.getElementById('pnlText').innerText=pnl.toFixed(2);updateBalance();}
 function changeTime(t,btnId){document.querySelectorAll('.timeBtns button').forEach(b=>b.classList.remove('active'));document.getElementById(btnId).classList.add('active');}
 ['signupModal','loginModal','depositModal','withdrawModal'].forEach(id=>{let m=document.getElementById(id);if(m) m.addEventListener('click',function(e){ if(e.target===m) m.style.display='none'; });});
 document.addEventListener('click',function(e){let dd=document.getElementById('profileDropdown');if(dd && dd.style.display==='block' && !e.target.closest('.profileBtn') && !dd.contains(e.target)) dd.style.display='none';});
