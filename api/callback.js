@@ -1,32 +1,29 @@
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.status(200).end();
   try {
     const body = req.body || {};
-    const data = body.data || body;
     console.log('Webhook:', JSON.stringify(body).slice(0, 1000));
-    const id = data.checkoutRequestId || data.CheckoutRequestID || data.checkout_request_id || data.checkoutRequestID || data.reference || data.Reference || data.merchantReference || data.MerchantReference || data.transactionId || data.id || body.checkoutRequestId || body.reference;
-    const raw = (data.status || data.Status || data.result || body.status || '').toString().toLowerCase();
-    const resultCode = data.resultCode ?? data.ResultCode ?? data.result_code;
-    let status = 'pending';
-    if (raw === 'success' || raw === 'completed' || raw === 'paid' || raw === 'successful' || resultCode === 0 || resultCode === '0') status = 'success';
-    else if (raw === 'failed' || raw === 'cancelled' || raw === 'canceled' || raw === 'timeout' || raw === 'expired') status = 'failed';
-    // Also check nested GravityPay format
-    if (data.amount && data.mpesaReceiptNumber) status = 'success';
-    if (id && process.env.UPSTASH_REDIS_REST_URL) {
-      const save = async (key) => {
-        await fetch(process.env.UPSTASH_REDIS_REST_URL + '/set/pay_' + key, {
-          method: 'POST', headers: { Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ status, raw, resultCode, at: Date.now(), full: body })
-        });
+    const data = body.data || body;
+    const checkoutRequestId = data.checkoutRequestId || data.CheckoutRequestID || data.checkout_request_id || data.id || data.transactionId || body.checkoutRequestId;
+    const reference = data.reference || data.accountReference || data.AccountReference || body.reference;
+    const statusRaw = String(data.status || data.result || body.status || '').toLowerCase();
+    const isSuccess = statusRaw.includes('success') || statusRaw.includes('complete') || data.ResultCode === 0 || data.resultCode === 0 || data.success === true;
+
+    if (process.env.UPSTASH_REDIS_REST_URL && (checkoutRequestId || reference)) {
+      const save = async (key, obj) => {
+        const url = process.env.UPSTASH_REDIS_REST_URL + '/set/' + key + '/' + encodeURIComponent(JSON.stringify(obj));
+        await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}` } });
       };
-      await save(id);
-      if (data.reference) await save(data.reference);
-      if (data.merchantReference) await save(data.merchantReference);
-      if (data.CheckoutRequestID) await save(data.CheckoutRequestID);
+      const get = async (key) => {
+        const r = await fetch(process.env.UPSTASH_REDIS_REST_URL + '/get/' + key, { headers: { Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}` } });
+        const j = await r.json(); return j.result ? JSON.parse(j.result) : null;
+      };
+      const existing = (checkoutRequestId ? await get('pay_' + checkoutRequestId) : null) || (reference ? await get('pay_' + reference) : null) || {};
+      const obj = { ...existing, status: isSuccess ? 'success' : 'failed', checkoutRequestId: checkoutRequestId || existing.checkoutRequestId, reference: reference || existing.reference, phone: existing.phone, amount: existing.amount, at: Date.now(), raw: body };
+      if (obj.checkoutRequestId) await save('pay_' + obj.checkoutRequestId, obj);
+      if (obj.reference) await save('pay_' + obj.reference, obj);
     }
-    return res.status(200).json({ success: true, received: true });
-  } catch (e) { return res.status(200).json({ success: true, received: true }); }
+    return res.status(200).json({ ok: true });
+  } catch (e) { console.log('Callback error', e.message); return res.status(200).json({ ok: true }); }
 }
