@@ -27,18 +27,17 @@ export default async function handler(req, res) {
     const text = await response.text();
     let data; try { data = JSON.parse(text); } catch { data = { raw: text }; }
     if (!response.ok) return res.status(400).json({ error: 'GravityPay said: ' + JSON.stringify(data).slice(0, 800), details: data });
-    // FIX: Grab EVERY possible ID field from GravityPay
     const checkoutRequestId = data.checkoutRequestId || data.CheckoutRequestID || data.checkout_request_id || data.data?.checkoutRequestId || data.data?.CheckoutRequestID || data.data?.checkout_request_id || data.data?.id || data.transactionId || data.id || reference;
-    // FIX: Save mapping in Redis so callback + check can find it
+
+    // FIXED: Upstash SET - value goes in URL
     if (process.env.UPSTASH_REDIS_REST_URL) {
-      await fetch(process.env.UPSTASH_REDIS_REST_URL + '/set/pay_' + reference, {
-        method: 'POST', headers: { Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'pending', checkoutRequestId, reference, phone: phoneNumber, amount: amt, at: Date.now() })
-      });
-      await fetch(process.env.UPSTASH_REDIS_REST_URL + '/set/pay_' + checkoutRequestId, {
-        method: 'POST', headers: { Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'pending', checkoutRequestId, reference, phone: phoneNumber, amount: amt, at: Date.now() })
-      });
+      const save = async (key, obj) => {
+        const url = process.env.UPSTASH_REDIS_REST_URL + '/set/' + key + '/' + encodeURIComponent(JSON.stringify(obj));
+        await fetch(url, { method: 'POST', headers: { Authorization: `Bearer ${process.env.UPSTASH_REDIS_REST_TOKEN}` } });
+      };
+      const obj = { status: 'pending', checkoutRequestId, reference, phone: phoneNumber, amount: amt, at: Date.now() };
+      await save('pay_' + reference, obj);
+      await save('pay_' + checkoutRequestId, obj);
     }
     return res.status(200).json({ success: true, reference, checkoutRequestId, data });
   } catch (e) { return res.status(500).json({ error: 'Server error: ' + e.message }); }
