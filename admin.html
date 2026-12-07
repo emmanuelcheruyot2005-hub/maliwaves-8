@@ -1,126 +1,36 @@
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Maliwaves Admin</title>
-<style>
-*{box-sizing:border-box} body{margin:0;font-family:Arial;background:#f8fafc;color:#111;padding:12px}
-h1{font-size:22px} h1 span{color:#00b96e}
-.card{background:white;border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
-.row{display:flex;gap:10px;flex-wrap:wrap} .stat{flex:1;min-width:110px;background:#f8fafc;border-radius:10px;padding:10px;text-align:center}
-.stat b{font-size:20px;display:block} .stat span{font-size:12px;color:#666}
-input,select{width:100%;padding:11px;margin-bottom:8px;border:1px solid #ccc;border-radius:8px}
-button{padding:10px 14px;border:none;border-radius:8px;font-weight:bold;cursor:pointer}
-.green{background:#00b96e;color:white} .red{background:#f43f5e;color:white} .dark{background:#111;color:white} .grey{background:#eee}
-table{width:100%;border-collapse:collapse;font-size:13px} th,td{padding:8px;border-bottom:1px solid #eee;text-align:left} th{background:#f8fafc}
-.badge{padding:3px 8px;border-radius:10px;font-size:11px;font-weight:bold;color:white}
-.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap} .tabs button{background:white;border:1px solid #ddd} .tabs button.active{background:#111;color:white}
-.slider{width:100%} .hidden{display:none!important}
-</style>
-</head>
-<body>
-<div id="loginBox" class="card" style="max-width:360px;margin:60px auto;text-align:center;">
-  <h1>Mali<span>waves</span> Admin</h1>
-  <p style="color:#666;font-size:13px;">Enter admin password</p>
-  <input id="adminPass" type="password" placeholder="Admin password">
-  <button class="dark" style="width:100%" onclick="doAdminLogin()">Login to Admin</button>
-</div>
-
-<div id="adminBox" class="hidden">
-  <div style="display:flex;justify-content:space-between;align-items:center;">
-    <h1>Mali<span>waves</span> Admin</h1>
-    <button class="red" onclick="adminLogout()">Logout</button>
-  </div>
-  <div class="row">
-    <div class="stat"><b id="statUsers">0</b><span>Users</span></div>
-    <div class="stat"><b id="statDeposits">KES 0</b><span>Total Deposits</span></div>
-    <div class="stat"><b id="statWithdraws">KES 0</b><span>Pending Withdraws</span></div>
-    <div class="stat"><b id="statReal">KES 0</b><span>Total Real Bal</span></div>
-  </div>
-  <div class="tabs">
-    <button id="tabBtnUsers" class="active" onclick="showTab('users')">👥 Users</button>
-    <button id="tabBtnDeposits" onclick="showTab('deposits')">💰 Deposits</button>
-    <button id="tabBtnWithdraws" onclick="showTab('withdraws')">🏧 Withdrawals</button>
-    <button id="tabBtnSettings" onclick="showTab('settings')">⚙️ Settings / Win Rate</button>
-  </div>
-  <div id="tabUsers" class="card">
-    <h3>👥 Users - Credit / Debit / Block</h3>
-    <input id="searchUser" placeholder="Search username / phone..." oninput="renderUsers()">
-    <div style="overflow-x:auto;"><table>
-      <thead><tr><th>User</th><th>Contact</th><th>Demo</th><th>Real</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody id="usersTable"></tbody>
-    </table></div>
-    <h4 style="margin-top:16px;">+ Add / Credit User Manually</h4>
-    <input id="newUsername" placeholder="Username e.g. kelvin254">
-    <input id="newContact" placeholder="Phone / Email">
-    <input id="newAmount" type="number" placeholder="Amount to credit e.g. 500">
-    <select id="newAcc"><option value="real">Real Balance</option><option value="demo">Demo Balance</option></select>
-    <button class="green" style="width:100%" onclick="creditNewUser()">Credit User + Save</button>
-  </div>
-  <div id="tabDeposits" class="card hidden">
-    <h3>💰 Deposits</h3>
-    <div style="overflow-x:auto;"><table>
-      <thead><tr><th>User</th><th>Phone</th><th>Amount</th><th>Status</th><th>Time</th></tr></thead>
-      <tbody id="depositsTable"></tbody>
-    </table></div>
-    <h4>Add Manual Deposit</h4>
-    <input id="manDepUser" placeholder="Username">
-    <input id="manDepAmt" type="number" placeholder="Amount">
-    <button class="green" onclick="addManualDeposit()">Add Deposit + Credit</button>
-  </div>
-  <div id="tabWithdraws" class="card hidden">
-    <h3>🏧 Withdrawals - Approve / Reject</h3>
-    <div style="overflow-x:auto;"><table>
-      <thead><tr><th>User</th><th>Method</th><th>Amount</th><th>Status</th><th>Action</th></tr></thead>
-      <tbody id="withdrawTable"></tbody>
-    </table></div>
-  </div>
-  <div id="tabSettings" class="card hidden">
-    <h3>⚙️ Settings + Win Rate</h3>
-    <label><b>🎯 Win Rate: <span id="winRateLabel">50%</span></b></label>
-    <input id="winRate" type="range" min="10" max="90" value="50" class="slider" oninput="document.getElementById('winRateLabel').innerText=this.value+'%'">
-    <p style="font-size:12px;color:#666;">50% = fair. 30% = house wins more. 70% = users win more.</p>
-    <label>Min Deposit (KES)</label><input id="minDep" type="number" value="10">
-    <label>Min Withdraw (KES)</label><input id="minWith" type="number" value="100">
-    <label>Site Status</label>
-    <select id="siteStatus"><option value="online">🟢 ONLINE - Trading ON</option><option value="maintenance">🔴 MAINTENANCE - Trading OFF</option></select>
-    <label>Admin Password</label><input id="newAdminPass" placeholder="New admin password">
-    <button class="green" style="width:100%" onclick="saveSettings()">Save All Settings</button>
-    <p id="settingsSaved" style="color:#00b96e;font-weight:bold;text-align:center;"></p>
-  </div>
-</div>
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Admin - Maliwaves</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>body{font-family:Arial;background:#111;padding:15px;color:#fff}input,button{padding:10px;margin:5px;border-radius:8px;border:none}button{background:#22c55e;font-weight:bold}.card{background:#1e293b;padding:12px;border-radius:10px;margin:8px 0}</style>
+</head><body>
+<h2>👑 Admin - Maliwaves</h2>
+<div class="card"><h3>⚙️ Settings</h3>
+Min Deposit <input id="minDep" type="number" value="20">
+Min Withdraw <input id="minWith" type="number" value="100">
+Win Rate % <input id="winRate" type="number" value="50">
+<label><input id="siteOn" type="checkbox" checked> Site ON</label><br>
+<button onclick="saveSettings()">SAVE SETTINGS</button></div>
+<div class="card"><h3>👥 All Users (<span id="uCount">0</span>)</h3><div id="users"></div></div>
+<div class="card"><h3>💰 Deposits</h3><div id="deps"></div></div>
+<div class="card"><h3>🏧 Withdraws</h3><div id="withs"></div></div>
 <script>
-const ADMIN_DEFAULT_PASS = "admin123";
-function getAdminPass(){ return localStorage.getItem('maliwaves_admin_pass') || ADMIN_DEFAULT_PASS; }
-function getUsers(){ try{ return JSON.parse(localStorage.getItem('maliwaves_admin_users')||'[]'); }catch(e){ return []; } }
-function saveUsers(u){ localStorage.setItem('maliwaves_admin_users', JSON.stringify(u)); }
-function getDeposits(){ try{ return JSON.parse(localStorage.getItem('maliwaves_admin_deposits')||'[]'); }catch(e){ return []; } }
-function saveDeposits(d){ localStorage.setItem('maliwaves_admin_deposits', JSON.stringify(d)); }
-function getWithdraws(){ try{ return JSON.parse(localStorage.getItem('maliwaves_admin_withdraws')||'[]'); }catch(e){ return []; } }
-function saveWithdraws(w){ localStorage.setItem('maliwaves_admin_withdraws', JSON.stringify(w)); }
-function getSettings(){ try{ return JSON.parse(localStorage.getItem('maliwaves_admin_settings')||'{"winRate":50,"minDep":10,"minWith":100,"siteStatus":"online"}'); }catch(e){ return {winRate:50,minDep:10,minWith:100,siteStatus:'online'}; } }
-function saveSettingsObj(s){ localStorage.setItem('maliwaves_admin_settings', JSON.stringify(s)); localStorage.setItem('maliwaves_winrate', s.winRate); }
-function doAdminLogin(){ let p=document.getElementById('adminPass').value; if(p===getAdminPass()){ localStorage.setItem('maliwaves_admin_session','1'); showAdmin(); } else alert('Wrong password'); }
-function adminLogout(){ localStorage.removeItem('maliwaves_admin_session'); location.reload(); }
-function showAdmin(){ document.getElementById('loginBox').classList.add('hidden'); document.getElementById('adminBox').classList.remove('hidden'); let s=getSettings(); document.getElementById('winRate').value=s.winRate; document.getElementById('winRateLabel').innerText=s.winRate+'%'; document.getElementById('minDep').value=s.minDep; document.getElementById('minWith').value=s.minWith; document.getElementById('siteStatus').value=s.siteStatus; renderAll(); }
-function showTab(t){ ['users','deposits','withdraws','settings'].forEach(x=>{ document.getElementById('tab'+x.charAt(0).toUpperCase()+x.slice(1)).classList.toggle('hidden', x!==t); document.getElementById('tabBtn'+x.charAt(0).toUpperCase()+x.slice(1)).classList.toggle('active', x===t); }); }
-function fmt(n){ return 'KES '+Number(n||0).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2}); }
-function renderAll(){ renderUsers(); renderDeposits(); renderWithdraws(); renderStats(); }
-function renderStats(){ let u=getUsers(), d=getDeposits(), w=getWithdraws(); document.getElementById('statUsers').innerText=u.length; document.getElementById('statDeposits').innerText=fmt(d.reduce((a,x)=>a+Number(x.amount||0),0)); document.getElementById('statWithdraws').innerText=fmt(w.filter(x=>x.status==='pending').reduce((a,x)=>a+Number(x.amount||0),0)); document.getElementById('statReal').innerText=fmt(u.reduce((a,x)=>a+Number(x.real||0),0)); }
-function renderUsers(){ let q=(document.getElementById('searchUser').value||'').toLowerCase(); let users=getUsers().filter(u=>(u.username+' '+u.contact).toLowerCase().includes(q)); let html=''; if(users.length===0) html='<tr><td colspan="6" style="text-align:center;color:#999;">No users yet. Add manually below.</td></tr>'; users.forEach((u,i)=>{ let idx=getUsers().findIndex(x=>x.username===u.username); html+=`<tr><td><b>${u.username}</b></td><td>${u.contact}</td><td>${fmt(u.demo)}</td><td>${fmt(u.real)}</td><td>${u.blocked?'<span class="badge" style="background:#f43f5e;">BLOCKED</span>':'<span class="badge" style="background:#00b96e;">ACTIVE</span>'}</td><td><button class="green" onclick="creditUser(${idx}, prompt('Amount to CREDIT to ${u.username} (Real)?','500'))">+ Credit</button> <button class="grey" onclick="creditUser(${idx}, -prompt('Amount to DEBIT from ${u.username}?','100'))">- Debit</button> <button class="dark" onclick="toggleBlock(${idx})">${u.blocked?'Unblock':'Block'}</button></td></tr>`; }); document.getElementById('usersTable').innerHTML=html; }
-function creditUser(idx, amt){ amt=parseFloat(amt); if(!amt) return; let u=getUsers(); u[idx].real=Number(u[idx].real||0)+amt; saveUsers(u); renderAll(); alert((amt>0?'Credited ':'Debited ')+fmt(Math.abs(amt))+' to '+u[idx].username); }
-function toggleBlock(idx){ let u=getUsers(); u[idx].blocked=!u[idx].blocked; saveUsers(u); renderAll(); }
-function creditNewUser(){ let name=document.getElementById('newUsername').value.trim(); let contact=document.getElementById('newContact').value.trim(); let amt=parseFloat(document.getElementById('newAmount').value)||0; let acc=document.getElementById('newAcc').value; if(!name){ alert('Enter username'); return; } let u=getUsers(); let ex=u.find(x=>x.username===name); if(ex){ if(acc==='real') ex.real=Number(ex.real||0)+amt; else ex.demo=Number(ex.demo||0)+amt; } else u.push({username:name, contact:contact||'-', demo: acc==='demo'?amt:10000, real: acc==='real'?amt:0, blocked:false}); saveUsers(u); renderAll(); alert('Credited '+fmt(amt)+' to '+name); }
-function renderDeposits(){ let d=getDeposits(); document.getElementById('depositsTable').innerHTML=d.length? d.slice().reverse().map(x=>`<tr><td>${x.user}</td><td>${x.phone||'-'}</td><td>${fmt(x.amount)}</td><td><span class="badge" style="background:#00b96e;">${x.status}</span></td><td>${x.time}</td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:#999;">No deposits yet</td></tr>'; }
-function addManualDeposit(){ let user=document.getElementById('manDepUser').value.trim(); let amt=parseFloat(document.getElementById('manDepAmt').value)||0; if(!user||!amt){ alert('Enter user + amount'); return; } let d=getDeposits(); d.push({user, amount:amt, status:'success', time:new Date().toLocaleString(), phone:'manual'}); saveDeposits(d); let u=getUsers(); let ex=u.find(x=>x.username===user); if(ex){ ex.real=Number(ex.real||0)+amt; saveUsers(u); } renderAll(); alert('Deposit added + credited'); }
-function renderWithdraws(){ let w=getWithdraws(); document.getElementById('withdrawTable').innerHTML=w.length? w.slice().reverse().map((x,i)=>{ let idx=w.length-1-i; return `<tr><td>${x.user}</td><td>${x.method}</td><td>${fmt(x.amount)}</td><td>${x.status}</td><td>${x.status==='pending'?`<button class="green" onclick="approveWithdraw(${idx})">Approve</button> <button class="red" onclick="rejectWithdraw(${idx})">Reject</button>`:'-'}</td></tr>`; }).join('') : '<tr><td colspan="5" style="text-align:center;color:#999;">No withdrawals yet</td></tr>'; }
-function approveWithdraw(idx){ let w=getWithdraws(); w[idx].status='approved'; saveWithdraws(w); renderAll(); alert('Approved - send money via M-Pesa now'); }
-function rejectWithdraw(idx){ let w=getWithdraws(); let req=w[idx]; w[idx].status='rejected'; saveWithdraws(w); let u=getUsers(); let ex=u.find(x=>x.username===req.user); if(ex){ ex.real=Number(ex.real||0)+Number(req.amount); saveUsers(u); } renderAll(); alert('Rejected - money returned to '+req.user); }
-function saveSettings(){ let s={ winRate: parseInt(document.getElementById('winRate').value), minDep: parseInt(document.getElementById('minDep').value)||10, minWith: parseInt(document.getElementById('minWith').value)||100, siteStatus: document.getElementById('siteStatus').value }; saveSettingsObj(s); let np=document.getElementById('newAdminPass').value.trim(); if(np){ localStorage.setItem('maliwaves_admin_pass', np); document.getElementById('newAdminPass').value=''; } document.getElementById('settingsSaved').innerText='✅ Saved! Win Rate = '+s.winRate+'%'; }
-function clearAllData(){ if(confirm('Clear ALL admin data?')){ localStorage.removeItem('maliwaves_admin_users'); localStorage.removeItem('maliwaves_admin_deposits'); localStorage.removeItem('maliwaves_admin_withdraws'); renderAll(); } }
-(function syncLocalUser(){ try{ let su=JSON.parse(localStorage.getItem('maliwaves_user')||'null'); let bal=JSON.parse(localStorage.getItem('maliwaves_balances')||'{"demoBalance":10000,"realBalance":0}'); if(su){ let u=getUsers(); let ex=u.find(x=>x.username===su.username); if(!ex){ u.push({username:su.username, contact:su.contact, demo:bal.demoBalance, real:bal.realBalance, blocked:false}); saveUsers(u); } } }catch(e){} })();
-if(localStorage.getItem('maliwaves_admin_session')==='1') showAdmin();
-</script>
-</body>
-</html>
+const firebaseConfig = {
+  apiKey: "AIzaSyCJy_RVo3SH7qVG-aWITGwmc3r2mV3Dwhg",
+  authDomain: "maliwaves.firebaseapp.com",
+  databaseURL: "https://maliwaves-default-rtdb.firebaseio.com",
+  projectId: "maliwaves",
+  storageBucket: "maliwaves.firebasestorage.app",
+  messagingSenderId: "825789262065",
+  appId: "1:825789262065:web:3f8d87354b4ae02218e150",
+  measurementId: "G-RED583VY3E"
+};
+firebase.initializeApp(firebaseConfig); const db=firebase.database();
+db.ref('settings').on('value',s=>{ if(s.val()){ document.getElementById('minDep').value=s.val().minDeposit||20; document.getElementById('minWith').value=s.val().minWithdraw||100; document.getElementById('winRate').value=s.val().winRate||50; document.getElementById('siteOn').checked=s.val().siteOn!==false; }});
+function saveSettings(){ db.ref('settings').set({minDeposit:Number(document.getElementById('minDep').value), minWithdraw:Number(document.getElementById('minWith').value), winRate:Number(document.getElementById('winRate').value), siteOn:document.getElementById('siteOn').checked}); alert('Saved!'); }
+db.ref('users').on('value',s=>{ const d=s.val()||{}; document.getElementById('uCount').innerText=Object.keys(d).length; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username||d[k].name} - ${d[k].contact||d[k].phone} - Demo:${d[k].demoBalance||0} Real:${d[k].realBalance||0} - ${d[k].createdAt||''}<br>Real Balance: <input id="bal_${k}" value="${d[k].realBalance||0}" style="width:80px"><button onclick="setBal('${k}')">Set Real Balance</button></div>`; } document.getElementById('users').innerHTML=h||'No users yet'; });
+function setBal(k){ const v=Number(document.getElementById('bal_'+k).value); db.ref('users/'+k).update({realBalance:v}); alert('Updated'); }
+db.ref('deposits').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username} ${d[k].phone} - ${d[k].amount} - Code:${d[k].code} - ${d[k].status} <button onclick="approveDep('${k}','${d[k].contact}',${d[k].amount})">Approve</button></div>`; } document.getElementById('deps').innerHTML=h||'No deposits'; });
+function approveDep(k,contact,amt){ db.ref('users').orderByChild('contact').equalTo(contact).once('value',s=>{ s.forEach(c=>{ db.ref('users/'+c.key).update({realBalance:(c.val().realBalance||0)+amt}); }); db.ref('deposits/'+k).update({status:'approved'}); alert('Approved +'+amt); }); }
+db.ref('withdraws').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username} ${d[k].phone} - ${d[k].amount} - ${d[k].status} <button onclick="approveWith('${k}','${d[k].contact}',${d[k].amount})">Approve & Deduct</button></div>`; } document.getElementById('withs').innerHTML=h||'No withdraws'; });
+function approveWith(k,contact,amt){ db.ref('users').orderByChild('contact').equalTo(contact).once('value',s=>{ s.forEach(c=>{ db.ref('users/'+c.key).update({realBalance:(c.val().realBalance||0)-amt}); }); db.ref('withdraws/'+k).update({status:'approved'}); alert('Withdraw approved'); }); }
+</script></body></html>
