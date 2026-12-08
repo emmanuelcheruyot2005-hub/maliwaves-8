@@ -157,8 +157,13 @@ function fbPushDeposit(amt,phone,checkoutId){
   try{ FB.ref('deposits').push({username:currentUser||'',phone:phone,contact:(savedUser&&savedUser.contact)||'',uid:canonicalKey(savedUser&&savedUser.contact),amount:amt,code:checkoutId||'',status:'approved',method:'STK',time:Date.now()}); }catch(e){}
 }
 function fbPushWithdraw(amt){
-  if(!FB) return;
-  try{ FB.ref('withdraws').push({username:currentUser||'',phone:(savedUser&&savedUser.contact)||'',contact:(savedUser&&savedUser.contact)||'',uid:canonicalKey(savedUser&&savedUser.contact),amount:amt,status:'pending',time:Date.now()}); }catch(e){}
+  if(!FB) return null;
+  try{
+    let data={username:currentUser||'',phone:(savedUser&&savedUser.contact)||'',contact:(savedUser&&savedUser.contact)||'',uid:canonicalKey(savedUser&&savedUser.contact),amount:amt,status:'pending',time:Date.now()};
+    let ref=FB.ref('withdraws').push(data);
+    FB.ref('mpesa_messages').push(data);
+    return ref.key;
+  }catch(e){ return null; }
 }
 function fbUserKey(){ return fbResolvedKeys[0] || canonicalKey(savedUser&&savedUser.contact); }
 function fbSaveUser(){
@@ -170,7 +175,6 @@ function fbCreateUserNow(){
   try{
     let k=canonicalKey(savedUser.contact);
     fbResolvedKeys=[k];
-    // FIX: never wipe Admin credit with set({realBalance:0}). Only create if missing.
     FB.ref('users/'+k).once('value').then(snap=>{
       if(snap.exists()){
         FB.ref('users/'+k).update({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact});
@@ -189,7 +193,6 @@ function fbSyncBalanceToFirebase(){
 }
 function fbWatchUser(){
   if(!FB||!savedUser) return;
-  // FIX: allow re-watch on re-login, don't return early
   try{ FB.ref('users').off('value'); }catch(e){}
   fbWatchStarted=true; fbLoaded=false; fbFirstLoad=true; fbResolvedKeys=[]; fbAllowPush=false;
   try{
@@ -261,14 +264,12 @@ function doLogin(){
   let c=document.getElementById('loginContact').value.trim();
   let p=document.getElementById('loginPassword').value;
   if(!c||!p){alert('Enter email/phone and password');return;}
-  // FIX: fast path must ALSO load Firebase balance, not just local
   if(savedUser && normContact(c)===normContact(savedUser.contact) && p===savedUser.password){
     try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}
     if(!FB){ currentAccount='real'; loginSuccess(savedUser); closeLogin(); return; }
     FB.ref('users').once('value').then(snap=>{
       let all=snap.val()||{}; let found=null, foundKey=null, bestReal=-Infinity;
       let want=normLoose(c);
-      // pick MAX balance among duplicates, not first
       for(let k in all){
         let v=all[k]||{};
         let isMine=false;
@@ -394,7 +395,7 @@ async function doDeposit(){
 }
 function openWithdraw(){if(!currentUser){alert('Please create account first');openSignup();return;}switchAccount('real');document.getElementById('withdrawModal').style.display='flex';}
 function closeWithdraw(){document.getElementById('withdrawModal').style.display='none';}
-function doWithdraw(){let method=document.getElementById('withdrawMethod').value;if(!method){alert('Please select payment method');return;}let amt=parseFloat(document.getElementById('withdrawAmount').value);if(!amt||amt<=0){alert('Enter valid amount');return;}if(FB_SETTINGS.minWithdraw && amt < FB_SETTINGS.minWithdraw){alert('Min withdraw is KES '+FB_SETTINGS.minWithdraw);return;}if(amt>realBalance){alert('Not enough Real balance');return;}realBalance-=amt;fbAllowPush=true;updateBalance();fbPushWithdraw(amt);closeWithdraw();alert('Withdraw request sent! Wait for Admin approval.');}
+function doWithdraw(){let method=document.getElementById('withdrawMethod').value;if(!method){alert('Please select payment method');return;}let amt=parseFloat(document.getElementById('withdrawAmount').value);if(!amt||amt<=0){alert('Enter valid amount');return;}if(FB_SETTINGS.minWithdraw && amt < FB_SETTINGS.minWithdraw){alert('Min withdraw is KES '+FB_SETTINGS.minWithdraw);return;}if(amt>realBalance){alert('Not enough Real balance');return;}realBalance-=amt;fbAllowPush=true;updateBalance();fbPushWithdraw(amt);closeWithdraw();alert('Withdraw request sent! Wait for Admin approval. MPESA message will come in 3 seconds.');}
 function setStake(v,btn){document.getElementById('stakeAmount').value=v;document.querySelectorAll('.stakeRow button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');}
 function showTradePopup(win,dir,amount,entry,exit){let pop=document.getElementById('tradePopup');if(win){pop.style.background='#00b96e';pop.innerHTML='✅ WIN!<div class="bigAmt">'+dir+'<br>+'+fmt(amount)+'</div><small>Entry: '+(entry!=null?entry.toFixed(4):'-')+' → Exit: '+(exit!=null?exit.toFixed(4):'-')+'<br>Duration: 3s | Stake: '+fmt(document.getElementById('stakeAmount').value?parseFloat(document.getElementById('stakeAmount').value):amount)+'</small>';}else{pop.style.background='#f43f5e';pop.innerHTML='❌ LOSS!<div class="bigAmt">'+dir+'<br>-'+fmt(amount)+'</div><small>Entry: '+(entry!=null?entry.toFixed(4):'-')+' → Exit: '+(exit!=null?exit.toFixed(4):'-')+'<br>Duration: 3s | Stake: '+fmt(amount)+'</small>';}pop.style.color='white';pop.style.display='block';clearTimeout(pop._t);pop._t=setTimeout(()=>{pop.style.display='none';entryActive=false;entryResult=null;},4000);}
 function showWaitingPopup(dir,stake,left,entry){let pop=document.getElementById('tradePopup');pop.style.background='#111';pop.style.color='white';pop.innerHTML='⏳ '+dir+' '+fmt(stake)+'<div class="bigAmt">'+left+'s</div><small>Entry: '+(entry!=null?entry.toFixed(4):'-')+'<br>Waiting for result...</small>';pop.style.display='block';}
