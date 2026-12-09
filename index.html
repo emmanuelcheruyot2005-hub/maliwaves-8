@@ -1,22 +1,554 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Maliwaves</title>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
-    <style>
-        *{box-sizing:border-box} html,body{margin:0;padding:0;height:100%;overflow:hidden} body{background:#f8fafc;color:#111;font-family:Arial,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden} header{display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:6px;padding:8px 10px;background:white;border-bottom:1px solid #eee;flex-shrink:0} .logo{font-weight:900;font-size:18px;white-space:nowrap} .logo span{color:#00b96e} .topbtn{padding:6px 10px;border-radius:20px;border:1px solid #ddd;background:white;cursor:pointer;font-weight:bold;font-size:13px} .signupBtn{background:#00b96e;color:white;border:none;padding:6px 10px;border-radius:20px;font-weight:bold;cursor:pointer;font-size:13px} .modeBtn{background:#111;color:white;border:none;padding:6px 8px;border-radius:20px;font-weight:bold;cursor:pointer;font-size:13px} .profileBtn{background:#00b96e;color:white;border:none;padding:6px 10px;border-radius:20px;font-weight:bold;cursor:pointer;font-size:13px} .main{padding:4px 10px;flex-shrink:0} .balanceBar{padding:6px 10px;background:#f8fafc;flex-shrink:0} .balanceBox{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:white;border:1px solid #e5e7eb;border-radius:12px;padding:6px 10px;box-shadow:0 1px 4px rgba(0,0,0,.05)} .balanceLeft{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .balanceLeft b{font-size:14px;white-space:nowrap} .topRate{padding:4px 10px 0;background:white;display:flex;gap:8px;align-items:center;flex-shrink:0} .topRate b{font-size:20px;color:#f43f5e} .topRate span{background:#ffe4e6;color:#f43f5e;font-size:11px;padding:3px 6px;border-radius:6px;font-weight:700} .timeRow{display:flex;justify-content:space-between;align-items:center;background:white;padding:5px 10px;flex-wrap:wrap;gap:8px;flex-shrink:0} .timeBtns{display:flex;gap:6px} .timeBtns button{padding:5px 10px;border-radius:15px;border:1px solid #ddd;background:white;cursor:pointer;font-size:13px} .timeBtns button.active{background:#d1fae5;color:#065f46;border-color:#a7f3d0;font-weight:800} .rateBox{border:1px solid #ddd;padding:4px 7px;border-radius:8px;background:white;font-size:12px} .chartCard{background:white;margin:6px 10px;border-radius:14px;padding:6px;box-shadow:0 1px 4px rgba(0,0,0,.05);flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden} .chartCard>div{flex:1;min-height:0} canvas{width:100%;height:100%!important;display:block;background:white;min-height:0} .tradePopup{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:18px 22px;border-radius:18px;font-weight:900;font-size:20px;line-height:1.4;text-align:center;display:none;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,0.4);min-width:260px;max-width:90%;border:3px solid white} .tradePopup small{font-size:13px;font-weight:700;opacity:0.95;display:block} .tradePopup .bigAmt{font-size:28px;line-height:1.2} .tradeCard{background:white;margin:0 10px 8px;border-radius:14px;padding:10px;flex-shrink:0} .stakeRow{display:flex;gap:6px;margin-top:6px} .stakeRow input{flex:1.2;padding:9px;border:1px solid #ddd;border-radius:10px;font-weight:700;min-width:0} .stakeRow button{flex:1;padding:9px;border:1px solid #ddd;border-radius:10px;background:white;font-weight:700;cursor:pointer} .stakeRow button.active{background:#e6f9ee;border-color:#00b96e;color:#00b96e} .durationRow{display:flex;justify-content:space-between;padding:7px 2px;font-size:12px;color:#666} .durationRow b{color:#111} .buySell{display:flex;gap:8px} .buySell button{flex:1;padding:12px;border:none;border-radius:12px;color:white;font-size:17px;font-weight:900;cursor:pointer} .buy{background:#00b96e}.sell{background:#f43f5e} .buy:disabled,.sell:disabled{opacity:0.5;cursor:not-allowed} .bottom{padding:10px;text-align:center} .bigBtn{width:100%;max-width:420px;padding:13px;background:#00b96e;color:white;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer} .profileDropdown{position:absolute;top:50px;right:10px;background:white;border:1px solid #ddd;border-radius:12px;padding:15px;width:260px;box-shadow:0 5px 20px rgba(0,0,0,0.15);display:none;z-index:100;color:#111} .actionBtn{flex:1;padding:10px;border:none;border-radius:10px;font-weight:bold;cursor:pointer;color:white} input,select{width:100%;padding:11px;margin-bottom:10px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;background:white;color:#111} .accSwitchBtn{width:34px;height:34px;min-width:34px;border-radius:50%;border:2px solid #111;background:#111;color:white;font-size:18px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0} .hiddenBeforeLogin{display:none!important} .lockedMsg{background:#fff7ed;border:1px solid #fed7aa;padding:12px;border-radius:10px;margin:0 12px 12px;text-align:center;font-size:14px} .headerWallet{display:flex;gap:5px;align-items:center} .headerWallet button{padding:6px 10px;border:none;border-radius:20px;font-weight:bold;cursor:pointer;color:white;font-size:12px;white-space:nowrap} .headerWallet .hDeposit{background:#00b96e} .headerWallet .hWithdraw{background:#f43f5e} body.loggedOut{overflow:auto;height:auto} body.loggedOut .chartCard{flex:none} body.loggedOut canvas{height:280px!important} body.dark{background:#0f0f0f;color:white} body.dark header,body.dark .topRate,body.dark .timeRow,body.dark .chartCard,body.dark .tradeCard{background:#0f0f0f;border-color:#222} body.dark .topbtn,body.dark .timeBtns button,body.dark .stakeRow button,body.dark .rateBox{background:#222;color:white;border-color:#333} body.dark canvas{background:#0f0f0f} body.dark .balanceBar{background:#0f0f0f} body.dark .balanceBox{background:#1a1a1a;border-color:#333} body.dark .accSwitchBtn{background:white;color:black;border-color:white} body.dark input,body.dark select{background:#222;color:white;border-color:#333} body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white} 
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Maliwaves</title>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%;overflow:hidden}
+body{background:#f8fafc;color:#111;font-family:Arial,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:6px;padding:8px 10px;background:white;border-bottom:1px solid #eee;flex-shrink:0}
+.logo{font-weight:900;font-size:18px;white-space:nowrap} .logo span{color:#00b96e}
+.topbtn{padding:6px 10px;border-radius:20px;border:1px solid #ddd;background:white;cursor:pointer;font-weight:bold;font-size:13px}
+.signupBtn{background:#00b96e;color:white;border:none;padding:6px 10px;border-radius:20px;font-weight:bold;cursor:pointer;font-size:13px}
+.modeBtn{background:#111;color:white;border:none;padding:6px 8px;border-radius:20px;font-weight:bold;cursor:pointer;font-size:13px}
+.profileBtn{background:#00b96e;color:white;border:none;padding:6px 10px;border-radius:20px;font-weight:bold;cursor:pointer;font-size:13px}
+.main{padding:4px 10px;flex-shrink:0}
+.balanceBar{padding:6px 10px;background:#f8fafc;flex-shrink:0}
+.balanceBox{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:white;border:1px solid #e5e7eb;border-radius:12px;padding:6px 10px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.balanceLeft{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.balanceLeft b{font-size:14px;white-space:nowrap}
+.topRate{padding:4px 10px 0;background:white;display:flex;gap:8px;align-items:center;flex-shrink:0}
+.topRate b{font-size:20px;color:#f43f5e}
+.topRate span{background:#ffe4e6;color:#f43f5e;font-size:11px;padding:3px 6px;border-radius:6px;font-weight:700}
+.timeRow{display:flex;justify-content:space-between;align-items:center;background:white;padding:5px 10px;flex-wrap:wrap;gap:8px;flex-shrink:0}
+.timeBtns{display:flex;gap:6px}
+.timeBtns button{padding:5px 10px;border-radius:15px;border:1px solid #ddd;background:white;cursor:pointer;font-size:13px}
+.timeBtns button.active{background:#d1fae5;color:#065f46;border-color:#a7f3d0;font-weight:800}
+.rateBox{border:1px solid #ddd;padding:4px 7px;border-radius:8px;background:white;font-size:12px}
+.chartCard{background:white;margin:6px 10px;border-radius:14px;padding:6px;box-shadow:0 1px 4px rgba(0,0,0,.05);flex:1;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.chartCard>div{flex:1;min-height:0}
+canvas{width:100%;height:100%!important;display:block;background:white;min-height:0}
+.tradePopup{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);padding:18px 22px;border-radius:18px;font-weight:900;font-size:20px;line-height:1.4;text-align:center;display:none;z-index:20;box-shadow:0 10px 30px rgba(0,0,0,0.4);min-width:260px;max-width:90%;border:3px solid white}
+.tradePopup small{font-size:13px;font-weight:700;opacity:0.95;display:block}
+.tradePopup .bigAmt{font-size:28px;line-height:1.2}
+.tradeCard{background:white;margin:0 10px 8px;border-radius:14px;padding:10px;flex-shrink:0}
+.stakeRow{display:flex;gap:6px;margin-top:6px}
+.stakeRow input{flex:1.2;padding:9px;border:1px solid #ddd;border-radius:10px;font-weight:700;min-width:0}
+.stakeRow button{flex:1;padding:9px;border:1px solid #ddd;border-radius:10px;background:white;font-weight:700;cursor:pointer}
+.stakeRow button.active{background:#e6f9ee;border-color:#00b96e;color:#00b96e}
+.durationRow{display:flex;justify-content:space-between;padding:7px 2px;font-size:12px;color:#666}
+.durationRow b{color:#111}
+.buySell{display:flex;gap:8px}
+.buySell button{flex:1;padding:12px;border:none;border-radius:12px;color:white;font-size:17px;font-weight:900;cursor:pointer}
+.buy{background:#00b96e}.sell{background:#f43f5e}
+.buy:disabled,.sell:disabled{opacity:0.5;cursor:not-allowed}
+.bottom{padding:10px;text-align:center}
+.bigBtn{width:100%;max-width:420px;padding:13px;background:#00b96e;color:white;border:none;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer}
+.profileDropdown{position:absolute;top:50px;right:10px;background:white;border:1px solid #ddd;border-radius:12px;padding:15px;width:260px;box-shadow:0 5px 20px rgba(0,0,0,0.15);display:none;z-index:100;color:#111}
+.actionBtn{flex:1;padding:10px;border:none;border-radius:10px;font-weight:bold;cursor:pointer;color:white}
+input,select{width:100%;padding:11px;margin-bottom:10px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box;background:white;color:#111}
+.accSwitchBtn{width:34px;height:34px;min-width:34px;border-radius:50%;border:2px solid #111;background:#111;color:white;font-size:18px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;line-height:1;padding:0}
+.hiddenBeforeLogin{display:none!important}
+.lockedMsg{background:#fff7ed;border:1px solid #fed7aa;padding:12px;border-radius:10px;margin:0 12px 12px;text-align:center;font-size:14px}
+.headerWallet{display:flex;gap:5px;align-items:center}
+.headerWallet button{padding:6px 10px;border:none;border-radius:20px;font-weight:bold;cursor:pointer;color:white;font-size:12px;white-space:nowrap}
+.headerWallet .hDeposit{background:#00b96e}
+.headerWallet .hWithdraw{background:#f43f5e}
+body.loggedOut{overflow:auto;height:auto}
+body.loggedOut .chartCard{flex:none}
+body.loggedOut canvas{height:280px!important}
+body.dark{background:#0f0f0f;color:white}
+body.dark header,body.dark .topRate,body.dark .timeRow,body.dark .chartCard,body.dark .tradeCard{background:#0f0f0f;border-color:#222}
+body.dark .topbtn,body.dark .timeBtns button,body.dark .stakeRow button,body.dark .rateBox{background:#222;color:white;border-color:#333}
+body.dark canvas{background:#0f0f0f}
+body.dark .balanceBar{background:#0f0f0f}
+body.dark .balanceBox{background:#1a1a1a;border-color:#333}
+body.dark .accSwitchBtn{background:white;color:black;border-color:white}
+body.dark input,body.dark select{background:#222;color:white;border-color:#333}
+body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
+</style>
 </head>
-<body class="loggedOut dark">
-    <header>
-        <div class="logo">Mali<span>waves</span></div>
-        <div id="headerWalletBtns" class="headerWallet hiddenBeforeLogin">
-            <button class="hDeposit" onclick="openDeposit()">+ Deposit</button>
-            <button class="hWithdraw" onclick="openWithdraw()">- Withdraw</button>
+<body class="loggedOut">
+<header>
+  <div class="logo">Mali<span>waves</span></div>
+  <div id="headerWalletBtns" class="headerWallet hiddenBeforeLogin">
+    <button class="hDeposit" onclick="openDeposit()">+ Deposit</button>
+    <button class="hWithdraw" onclick="openWithdraw()">- Withdraw</button>
+  </div>
+  <div style="display:flex;gap:5px;align-items:center;flex-wrap:nowrap;position:relative;">
+    <button class="modeBtn" onclick="toggleMode()">🌙</button>
+    <button id="signupTopBtn" class="signupBtn" onclick="openSignup()">Sign Up</button>
+    <button class="topbtn" id="signInBtn" onclick="openLogin()">Sign in</button>
+    <button class="profileBtn" onclick="toggleProfile()">☰</button>
+    <div id="profileDropdown" class="profileDropdown">
+      <h3 style="margin:0;">☰ Menu</h3>
+      <p id="profileEmpty" style="color:#666;font-size:13px;">Not logged in.<br>Please create account or sign in.</p>
+      <div id="profileContent" style="display:none;">
+        <div style="background:#f8fafc;padding:10px;border-radius:10px;margin:10px 0;">
+          <b style="font-size:14px;">👤 Acc Info</b><br>
+          <span style="font-size:13px;color:#555;">Username: <b id="profileUsername">-</b><br>Contact: <span id="profileContact">-</span><br>Email / Number: <span id="profileEmail">-</span><br>Demo: <b id="profileDemoBalance">KES 10,000.00</b><br>Real: <b id="profileRealBalance">KES 0.00</b></span>
         </div>
-        <div style="display:flex;gap:5px;align-items:center;flex-wrap:nowrap;position:relative;">
-            <button class="modeBtn" onclick="toggleMode()">🌙</button>
-            <button id="signupTopBtn" class="signupBtn" onclick="openSignup()">Sign Up</button
+        <div style="display:flex;gap:8px;">
+          <button class="actionBtn" style="background:#00b96e;" onclick="openDeposit()">Deposit</button>
+          <button class="actionBtn" style="background:#f43f5e;" onclick="openWithdraw()">Withdraw</button>
+        </div>
+        <button onclick="resetDemo()" style="width:100%;margin-top:8px;padding:8px;background:#f1f1f1;border:none;border-radius:8px;cursor:pointer;">Reset Demo to KES 10,000</button>
+        <button onclick="logout()" style="width:100%;margin-top:8px;padding:8px;background:#111;color:white;border:none;border-radius:8px;cursor:pointer;">Log Out</button>
+      </div>
+      <div id="profileLoggedOutBtns" style="margin-top:10px;">
+        <button onclick="openSignup()" style="width:100%;padding:10px;background:#00b96e;color:white;border:none;border-radius:8px;font-weight:bold;cursor:pointer;margin-bottom:6px;">Create Account</button>
+        <button onclick="openLogin()" style="width:100%;padding:10px;background:#111;color:white;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Sign In</button>
+      </div>
+    </div>
+  </div>
+</header>
+<div id="balanceBar" class="balanceBar hiddenBeforeLogin"><div class="balanceBox"><div class="balanceLeft"><span style="color:#666;font-size:13px;">Balance</span><b id="balanceText">KES 0.00</b><span id="accLabel" style="font-size:11px;background:#111;color:white;padding:3px 8px;border-radius:10px;font-weight:bold;">REAL</span><button id="accSwitchBtn" class="accSwitchBtn" onclick="toggleAccount()" title="Switch Real / Demo">⇄</button></div></div></div>
+<div class="topRate"><b id="topRate">-0.6134</b><span id="topPct">-61.34%</span></div>
+<div class="timeRow"><div class="timeBtns"><button id="btn30s" onclick="changeTime('30s','btn30s')">30s</button><button id="btn1m" onclick="changeTime('1m','btn1m')">1m</button><button id="btn2m" class="active" onclick="changeTime('2m','btn2m')">2m</button><button id="btn5m" onclick="changeTime('5m','btn5m')">5m</button></div><div class="rateBox">Rate: <b id="rateText" style="color:#f43f5e;">-0.6134</b></div></div>
+<div class="main"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"><b id="accNameLabel" style="font-size:13px;">Real Acc</b><div id="welcomeText" style="font-size:12px;color:#666;"></div></div></div>
+<div class="chartCard"><div style="position:relative;"><canvas id="chart"></canvas><div id="tradePopup" class="tradePopup"></div></div><p style="font-size:12px;color:#666;margin:4px 0 0;">Volatility 100 (1s) Index</p></div>
+<div id="lockedMsg" class="lockedMsg">🔒 Create a free account to unlock trading, Demo & Real balances.<br><button onclick="openSignup()" style="margin-top:8px;padding:10px 18px;background:#00b96e;color:white;border:none;border-radius:8px;font-weight:bold;cursor:pointer;">Create free account →</button></div>
+<div id="tradeCard" class="tradeCard hiddenBeforeLogin"><label style="font-size:12px;color:#333;">Stake Amount (KES)</label><div class="stakeRow"><input id="stakeAmount" type="number" value="100"><button onclick="setStake(500,this)">500</button><button onclick="setStake(1000,this)">1,000</button><button onclick="setStake(2500,this)">2,500</button></div><div class="durationRow"><div>🕒 DURATION &nbsp;<b id="durationCount">3</b>s</div><div>P&L KES &nbsp;<b id="pnlText">0.00</b></div></div><div class="buySell"><button class="buy" id="buyBtn" onclick="placeTrade('BUY')">BUY</button><button class="sell" id="sellBtn" onclick="placeTrade('SELL')">SELL</button></div><p id="tradeResult" style="font-weight:bold;text-align:center;margin:6px 0 0;font-size:13px;"></p></div>
+<div class="bottom" id="bottomSignup"><button class="bigBtn" onclick="openSignup()">Create free account →</button><p style="font-size:14px;">Already have an account? <a href="#" onclick="openLogin();return false;" style="color:#00b96e;font-weight:bold;">Sign in</a></p></div>
+<div id="signupModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;color:black;padding:25px;border-radius:15px;width:90%;max-width:360px;"><h2 style="margin:0;">Create Account</h2><p style="font-size:13px;color:#666;">Join Maliwaves - Demo starts with KES 10,000</p><div style="display:flex;gap:10px;margin-bottom:15px;"><button onclick="useEmail()" id="emailBtn" style="flex:1;padding:9px;background:#111;color:white;border:none;border-radius:8px;">Email</button><button onclick="usePhone()" id="phoneBtn" style="flex:1;padding:9px;background:#eee;color:black;border:none;border-radius:8px;">Phone Number</button></div><input id="contactInput" placeholder="Enter your email" type="email"><input id="usernameInput" placeholder="Choose username e.g. kelvin254"><input id="passwordInput" oninput="checkPassword()" placeholder="Create strong password" type="password"><div style="height:6px;background:#eee;border-radius:5px;margin-top:10px;"><div id="strengthFill" style="height:100%;width:0%;background:red;border-radius:5px;"></div></div><p id="strengthText" style="font-size:12px;color:#666;">Use 8+ characters, capital, number & symbol</p><button onclick="createAccount()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;margin-top:5px;">Create Account</button><button onclick="closeSignup()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
+<div id="loginModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;color:black;padding:25px;border-radius:15px;width:90%;max-width:360px;"><h2 style="margin:0;">Sign In</h2><p style="font-size:13px;color:#666;">Welcome back to Maliwaves</p><div style="display:flex;gap:10px;margin-bottom:15px;"><button onclick="useLoginEmail()" id="loginEmailBtn" style="flex:1;padding:9px;background:#111;color:white;border:none;border-radius:8px;">Email</button><button onclick="useLoginPhone()" id="loginPhoneBtn" style="flex:1;padding:9px;background:#eee;color:black;border:none;border-radius:8px;">Phone Number</button></div><input id="loginContact" placeholder="Enter your email" type="text"><input id="loginPassword" placeholder="Enter your password" type="password"><button onclick="doLogin()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;">Log In</button><button onclick="closeLogin()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
+<div id="depositModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:360px;color:black;"><h3>+ Deposit (KES) - Real Acc</h3><p>Real Balance: <b id="depBalance">KES 0.00</b></p><p style="background:#e6f9ee;padding:10px;border-radius:8px;font-size:13px;color:#065f46;">You will receive an M-Pesa STK Push on your phone. Enter your M-Pesa PIN to complete.</p><input id="depositAmount" type="number" placeholder="Enter amount in KES e.g. 500"><input id="depositPhone" placeholder="Phone number e.g. 0712 345 678"><div id="depositStatus" style="display:none;background:#fff7ed;border:1px solid #fed7aa;padding:10px;border-radius:8px;font-size:13px;margin-bottom:10px;text-align:center;font-weight:bold;color:#9a3412;"></div><button id="depositBtn" onclick="doDeposit()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Deposit</button><button onclick="closeDeposit()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
+<div id="withdrawModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:320px;color:black;"><h3>- Withdraw (KES) - Real Acc</h3><p>Real Balance: <b id="withBalance">KES 0.00</b></p><label style="font-size:13px;color:#333;">Select Payment Method</label><select id="withdrawMethod"><option value="">-- Select from --</option><option value="mpesa">M-Pesa</option><option value="airtel">Airtel Money</option><option value="bank">Bank Transfer</option></select><input id="withdrawAmount" type="number" placeholder="Enter amount in KES"><button onclick="doWithdraw()" style="width:100%;padding:12px;background:#f43f5e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Withdraw</button><button onclick="closeWithdraw()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
+<script>
+let demoBalance=10000, realBalance=0, currentAccount='real', currentUser="", savedUser=null, wavePoints=[], lastVal=0.8, isDark=false, pnl=0;
+let tradeCount=0, winCount=0;
+let demoTradeCount=0, demoWinCount=0;
+let tradeInProgress=false, tradeTimer=null;
+let entryPrice=null, entryDir='', entryActive=false, entryResult=null;
+let fbLoaded=false, fbFirstLoad=true, fbResolvedKeys=[];
+try{let su=localStorage.getItem('maliwaves_user');if(su){savedUser=JSON.parse(su);}let bal=localStorage.getItem('maliwaves_balances');if(bal){let b=JSON.parse(bal);demoBalance=b.demoBalance||10000;realBalance=b.realBalance||0;pnl=b.pnl||0;}let tr=localStorage.getItem('maliwaves_trades');if(tr){let t=JSON.parse(tr);tradeCount=t.tradeCount||0;winCount=t.winCount||0;}let dtr=localStorage.getItem('maliwaves_demo_trades');if(dtr){let dt=JSON.parse(dtr);demoTradeCount=dt.demoTradeCount||0;demoWinCount=dt.demoWinCount||0;}}catch(e){}
+let FB=null, FB_SETTINGS={minDeposit:20,minWithdraw:100,winRate:15,multiplier:2.5,siteOn:true}, FB_USER_WIN=null;
+let fbSyncing=false, fbWatchStarted=false;
+let fbAllowPush=false;
+function fbKey(s){ return (s||'guest').replace(/[^a-zA-Z0-9]/g,'_'); }
+function normContact(s){ s=(s||'').trim().toLowerCase().replace(/\s+/g,''); if(/^0\d{9}$/.test(s)) return '254'+s.slice(1); if(/^\d{9}$/.test(s)) return '254'+s; return s; }
+function normLoose(s){ return normContact(s).replace(/[^a-z0-9]/g,''); }
+function canonicalKey(contact){ return fbKey(normContact(contact)); }
+function userMatches(v, key){
+  if(!v||!savedUser) return false;
+  let mineC=normLoose(savedUser.contact), mineU=normLoose(savedUser.username||''), mineContactRaw=(savedUser.contact||'').trim().toLowerCase();
+  if(key){
+    if(normLoose(key)===mineC) return true;
+    if(normLoose(key)===mineU) return true;
+    if(normLoose(key)===normLoose(canonicalKey(savedUser.contact))) return true;
+    if(key===fbKey(savedUser.contact)) return true;
+    if(key===canonicalKey(savedUser.contact)) return true;
+  }
+  let fields=[v.contact,v.email,v.phone,v.username,v.name,v.uid];
+  for(let f of fields){ if(!f) continue; let nf=normLoose(String(f)); if(nf && (nf===mineC || (mineU && nf===mineU))) return true; if(String(f).trim().toLowerCase()===mineContactRaw && mineContactRaw) return true; }
+  return false;
+}
+try{
+firebase.initializeApp({apiKey:"AIzaSyCJy_RVo3SH7qVG-aWITGwmc3r2mV3Dwhg",authDomain:"maliwaves.firebaseapp.com",databaseURL:"https://maliwaves-default-rtdb.firebaseio.com",projectId:"maliwaves",storageBucket:"maliwaves.firebasestorage.app",messagingSenderId:"825789262065",appId:"1:825789262065:web:3f8d87354b4ae02218e150"});
+FB=firebase.database();
+FB.ref('settings').on('value',s=>{ if(s.val()) FB_SETTINGS=s.val(); });
+}catch(e){ console.log('FB off',e); }
+function fbPushDeposit(amt,phone,checkoutId){
+  if(!FB) return;
+  try{ FB.ref('deposits').push({username:currentUser||'',phone:phone,contact:(savedUser&&savedUser.contact)||'',uid:canonicalKey(savedUser&&savedUser.contact),amount:amt,code:checkoutId||'',status:'approved',method:'STK',time:Date.now()}); }catch(e){}
+}
+function fbPushWithdraw(amt){
+  if(!FB) return null;
+  try{
+    let data={username:currentUser||'',phone:(savedUser&&savedUser.contact)||'',contact:(savedUser&&savedUser.contact)||'',uid:canonicalKey(savedUser&&savedUser.contact),amount:amt,status:'approved',time:Date.now()};
+    let ref=FB.ref('withdraws').push(data);
+    FB.ref('mpesa_messages').push(data);
+    return ref.key;
+  }catch(e){ return null; }
+}
+function fbUserKey(){ return fbResolvedKeys[0] || canonicalKey(savedUser&&savedUser.contact); }
+function fbSaveUser(){
+  if(!FB||!savedUser) return;
+  try{ FB.ref('users/'+fbUserKey()).update({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact}); }catch(e){}
+}
+function fbCreateUserNow(){
+  if(!FB||!savedUser) return;
+  try{
+    let k=canonicalKey(savedUser.contact);
+    fbResolvedKeys=[k];
+    FB.ref('users/'+k).once('value').then(snap=>{
+      if(snap.exists()){
+        FB.ref('users/'+k).update({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact});
+      } else {
+        FB.ref('users/'+k).set({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact,realBalance:0,demoBalance:10000,tradeCount:0,winCount:0,winMode:'global',winRate:15,time:Date.now()});
+      }
+    });
+  }catch(e){ console.log('fbCreate err',e); }
+}
+function fbSyncBalanceToFirebase(){
+  if(!FB||!savedUser||fbSyncing||!fbLoaded||!fbAllowPush) return;
+  try{
+    let keys = fbResolvedKeys.length?fbResolvedKeys:[fbUserKey()];
+    keys.forEach(k=>{ FB.ref('users/'+k).update({realBalance:realBalance,demoBalance:demoBalance,tradeCount:tradeCount,winCount:winCount}); });
+  }catch(e){}
+}
+function fbWatchUser(){
+  if(!FB||!savedUser) return;
+  try{ FB.ref('users').off('value'); }catch(e){}
+  fbWatchStarted=true; fbLoaded=false; fbFirstLoad=true; fbResolvedKeys=[]; fbAllowPush=false;
+  try{
+    FB.ref('users').on('value',snap=>{
+      let all=snap.val()||{};
+      let matches=[];
+      for(let k in all){ if(userMatches(all[k], k)) matches.push({k:k,v:all[k]}); }
+      if(matches.length===0){
+        if(fbFirstLoad){
+          fbFirstLoad=false; fbLoaded=true;
+          fbResolvedKeys=[canonicalKey(savedUser.contact)];
+          if(window.__justCreated){ window.__justCreated=false; fbCreateUserNow(); }
+          else { fbSaveUser(); }
+        }
+        return;
+      }
+      fbResolvedKeys=matches.map(m=>m.k);
+      let bestReal=-Infinity, bestDemo=null, best=null;
+      matches.forEach(m=>{
+        let r=(m.v.realBalance!=null?Number(m.v.realBalance):(m.v.balance!=null?Number(m.v.balance):0));
+        if(r>bestReal){ bestReal=r; best=m.v; }
+        if(m.v.demoBalance!=null && (bestDemo==null || Number(m.v.demoBalance)>bestDemo)) bestDemo=Number(m.v.demoBalance);
+      });
+      if(!best) return;
+      FB_USER_WIN=best;
+      if(fbFirstLoad){ fbFirstLoad=false; fbLoaded=true; realBalance=bestReal; if(bestDemo!=null) demoBalance=bestDemo; if(best.tradeCount!=null){ tradeCount=Number(best.tradeCount); winCount=Number(best.winCount||0); saveTradesLocal(); } saveBalancesLocalOnly(); updateBalanceUIOnly(); return; }
+      if(best.tradeCount!=null && Number(best.tradeCount)>tradeCount){ tradeCount=Number(best.tradeCount); winCount=Number(best.winCount||0); saveTradesLocal(); }
+      if(bestReal!==realBalance || (bestDemo!=null && bestDemo!==demoBalance)){
+        fbSyncing=true; realBalance=bestReal; if(bestDemo!=null) demoBalance=bestDemo; saveBalancesLocalOnly(); updateBalanceUIOnly(); setTimeout(()=>{fbSyncing=false;},800);
+      }
+    });
+  }catch(e){ fbLoaded=true; }
+}
+function saveTradesLocal(){ try{localStorage.setItem('maliwaves_trades',JSON.stringify({tradeCount:tradeCount,winCount:winCount}));}catch(e){} }
+function saveDemoTradesLocal(){ try{localStorage.setItem('maliwaves_demo_trades',JSON.stringify({demoTradeCount:demoTradeCount,demoWinCount:demoWinCount}));}catch(e){} }
+function saveBalancesLocalOnly(){ try{localStorage.setItem('maliwaves_balances',JSON.stringify({demoBalance:demoBalance,realBalance:realBalance,pnl:pnl}));}catch(e){} }
+function saveUser(){try{if(savedUser)localStorage.setItem('maliwaves_user',JSON.stringify(savedUser));}catch(e){}}
+function saveBalances(){ saveBalancesLocalOnly(); if(!fbSyncing && fbLoaded) fbSyncBalanceToFirebase(); }
+function updateBalanceUIOnly(){ try{ document.getElementById('balanceText').innerText=fmt(getBalance()); document.getElementById('profileDemoBalance').innerText=fmt(demoBalance); document.getElementById('profileRealBalance').innerText=fmt(realBalance); document.getElementById('depBalance').innerText=fmt(realBalance); document.getElementById('withBalance').innerText=fmt(realBalance); document.getElementById('accLabel').innerText=currentAccount.toUpperCase(); document.getElementById('pnlText').innerText=pnl.toFixed(2); updateSwitchBtn(); }catch(e){} }
+function toggleMode(){isDark=!isDark;document.body.classList.toggle('dark',isDark);}
+function fmt(n){return 'KES '+n.toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function getBalance(){return currentAccount==='demo'?demoBalance:realBalance;}
+function setBalance(v){if(currentAccount==='demo')demoBalance=v;else realBalance=v;fbAllowPush=true;saveBalances();}
+function toggleProfile(){let d=document.getElementById('profileDropdown');d.style.display=d.style.display==='block'?'none':'block';}
+function openSignup(){document.getElementById('signupModal').style.display='flex';}
+function closeSignup(){document.getElementById('signupModal').style.display='none';}
+function openLogin(){document.getElementById('loginModal').style.display='flex';}
+function closeLogin(){document.getElementById('loginModal').style.display='none';}
+function updateUIForLogin(isLoggedIn){
+  document.body.classList.toggle('loggedOut',!isLoggedIn);
+  ['balanceBar','tradeCard','headerWalletBtns'].forEach(id=>{let el=document.getElementById(id);if(el)el.classList.toggle('hiddenBeforeLogin',!isLoggedIn);});
+  let lm=document.getElementById('lockedMsg'); if(lm) lm.style.display=isLoggedIn?'none':'block';
+  let bs=document.getElementById('bottomSignup'); if(bs) bs.style.display=isLoggedIn?'none':'block';
+  let su=document.getElementById('signupTopBtn'); if(su) su.style.display=isLoggedIn?'none':'inline-block';
+  let si=document.getElementById('signInBtn'); if(si) si.style.display=isLoggedIn?'none':'inline-block';
+}
+function applyFoundBalance(found, foundKey){
+  if(!found) return;
+  fbResolvedKeys=[foundKey];
+  let bestReal = (found.realBalance!=null?Number(found.realBalance):(found.balance!=null?Number(found.balance):realBalance));
+  if(found.realBalance!=null) realBalance=Number(found.realBalance);
+  else if(found.balance!=null) realBalance=Number(found.balance);
+  if(found.demoBalance!=null) demoBalance=Number(found.demoBalance);
+  if(found.tradeCount!=null){ tradeCount=Number(found.tradeCount); winCount=Number(found.winCount||0); saveTradesLocal(); }
+  FB_USER_WIN=found;
+  saveBalancesLocalOnly();
+}
+function doLogin(){
+  let c=document.getElementById('loginContact').value.trim();
+  let p=document.getElementById('loginPassword').value;
+  if(!c||!p){alert('Enter email/phone and password');return;}
+  if(savedUser && normContact(c)===normContact(savedUser.contact) && p===savedUser.password){
+    try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}
+    if(!FB){ currentAccount='real'; loginSuccess(savedUser); closeLogin(); return; }
+    FB.ref('users').once('value').then(snap=>{
+      let all=snap.val()||{}; let found=null, foundKey=null, bestReal=-Infinity;
+      let want=normLoose(c);
+      for(let k in all){
+        let v=all[k]||{};
+        let isMine=false;
+        let fields=[v.contact,v.email,v.phone,v.username];
+        for(let f of fields){ if(f && normLoose(String(f))===want){ isMine=true; break; } }
+        if(!isMine && normLoose(k)===want) isMine=true;
+        if(isMine){
+          let r=(v.realBalance!=null?Number(v.realBalance):(v.balance!=null?Number(v.balance):0));
+          if(r>bestReal){ bestReal=r; found=v; foundKey=k; }
+        }
+      }
+      if(found) applyFoundBalance(found, foundKey);
+      currentAccount='real'; loginSuccess(savedUser); closeLogin();
+    }).catch(()=>{ currentAccount='real'; loginSuccess(savedUser); closeLogin(); });
+    return;
+  }
+  if(!FB){ alert('No account found on this device. Create free account first.'); return; }
+  FB.ref('users').once('value').then(snap=>{
+    let all=snap.val()||{}; let found=null, foundKey=null, bestReal=-Infinity;
+    let want=normLoose(c);
+    for(let k in all){
+      let v=all[k]||{};
+      let isMine=false;
+      let fields=[v.contact,v.email,v.phone,v.username];
+      for(let f of fields){ if(f && normLoose(String(f))===want){ isMine=true; break; } }
+      if(!isMine && normLoose(k)===want) isMine=true;
+      if(isMine){
+        let r=(v.realBalance!=null?Number(v.realBalance):(v.balance!=null?Number(v.balance):0));
+        if(r>bestReal){ bestReal=r; found=v; foundKey=k; }
+      }
+    }
+    if(!found){ alert('No account with this email/phone in Firebase'); return; }
+    savedUser={contact:found.contact||c, username:found.username||'', password:p};
+    saveUser();
+    applyFoundBalance(found, foundKey);
+    try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}
+    currentAccount='real'; loginSuccess(savedUser); closeLogin();
+  }).catch(()=>{ alert('Login failed - check connection'); });
+}
+function useLoginEmail(){let i=document.getElementById('loginContact');i.placeholder='Enter your email';i.inputMode='email';let e=document.getElementById('loginEmailBtn');let p=document.getElementById('loginPhoneBtn');if(e){e.style.background='#111';e.style.color='white';}if(p){p.style.background='#eee';p.style.color='black';}}
+function useLoginPhone(){let i=document.getElementById('loginContact');i.placeholder='e.g. 0712 345 678';i.inputMode='tel';let e=document.getElementById('loginEmailBtn');let p=document.getElementById('loginPhoneBtn');if(p){p.style.background='#111';p.style.color='white';}if(e){e.style.background='#eee';e.style.color='black';}}
+function loginSuccess(user){
+  currentAccount='real';
+  currentUser=user.username;
+  let si=document.getElementById('signInBtn'); si.innerText='Hi, '+user.username; si.style.display='inline-block'; si.style.background='#e6f9ee'; si.style.color='#00b96e'; si.style.border='1px solid #a7f3d0'; si.onclick=function(){toggleProfile();};
+  document.getElementById('welcomeText').innerText='Welcome back, '+user.username+' 👋';document.getElementById('profileUsername').innerText=user.username;document.getElementById('profileContact').innerText=user.contact;var pe=document.getElementById('profileEmail');if(pe)pe.innerText=user.contact;document.getElementById('profileEmpty').style.display='none';document.getElementById('profileContent').style.display='block';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='none';
+  let su=document.getElementById('signupTopBtn'); if(su) su.style.display='none';
+  updateUIForLogin(true);updateBalanceUIOnly();updateSwitchBtn(); fbWatchUser();
+}
+function logout(){currentUser="";fbWatchStarted=false;fbLoaded=false;fbFirstLoad=true;fbResolvedKeys=[];fbAllowPush=false;try{FB.ref('users').off('value');}catch(e){}try{localStorage.removeItem('maliwaves_session');}catch(e){}let si=document.getElementById('signInBtn'); si.innerText='Sign in'; si.style.display='inline-block'; si.style.background='white'; si.style.color='#111'; si.style.border='1px solid #ddd'; si.onclick=function(){openLogin();}; let su=document.getElementById('signupTopBtn'); if(su) su.style.display='inline-block'; document.getElementById('welcomeText').innerText='';document.getElementById('profileEmpty').style.display='block';document.getElementById('profileContent').style.display='none';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='block';document.getElementById('profileDropdown').style.display='none';updateUIForLogin(false);}
+function useEmail(){let i=document.getElementById('contactInput');i.type='email';i.placeholder='Enter your email';i.inputMode='email';let e=document.getElementById('emailBtn');let p=document.getElementById('phoneBtn');if(e){e.style.background='#111';e.style.color='white';}if(p){p.style.background='#eee';p.style.color='black';}}
+function usePhone(){let i=document.getElementById('contactInput');i.type='tel';i.placeholder='e.g. 0712 345 678';i.inputMode='tel';let e=document.getElementById('emailBtn');let p=document.getElementById('phoneBtn');if(p){p.style.background='#111';p.style.color='white';}if(e){e.style.background='#eee';e.style.color='black';}}
+function checkPassword(){let p=document.getElementById('passwordInput').value;let s=0;if(p.length>=8)s+=25;if(/[A-Z]/.test(p))s+=25;if(/[0-9]/.test(p))s+=25;if(/[^A-Za-z0-9]/.test(p))s+=25;let f=document.getElementById('strengthFill');f.style.width=s+'%';f.style.background=s<50?'red':s<75?'orange':'green';document.getElementById('strengthText').innerText=s<50?'Weak password':s<75?'Good - add symbol / capital':'Strong password ✓';}
+function createAccount(){
+  let c=document.getElementById('contactInput').value.trim();
+  let u=document.getElementById('usernameInput').value.trim();
+  let p=document.getElementById('passwordInput').value;
+  if(!c){alert('Please enter email or phone');return;}
+  if(!u){alert('Please choose a username');return;}
+  if(p.length<8){alert('Password must be 8+ characters');return;}
+  savedUser={contact:c,username:u,password:p};saveUser();
+  try{localStorage.setItem('maliwaves_session',c);}catch(e){}
+  currentAccount='real';demoBalance=10000;realBalance=0;saveBalancesLocalOnly();
+  window.__justCreated=true;
+  fbCreateUserNow();
+  loginSuccess(savedUser);closeSignup();alert('Account created! Welcome '+u);
+}
+function updateBalance(){document.getElementById('balanceText').innerText=fmt(getBalance());document.getElementById('profileDemoBalance').innerText=fmt(demoBalance);document.getElementById('profileRealBalance').innerText=fmt(realBalance);document.getElementById('depBalance').innerText=fmt(realBalance);document.getElementById('withBalance').innerText=fmt(realBalance);document.getElementById('accLabel').innerText=currentAccount.toUpperCase();saveBalances();document.getElementById('pnlText').innerText=pnl.toFixed(2);updateSwitchBtn();}
+function resetDemo(){demoBalance=10000;fbAllowPush=true;updateBalance();}
+function switchAccount(t){currentAccount=t;updateBalanceUIOnly();updateSwitchBtn();}
+function toggleAccount(){ switchAccount(currentAccount==='demo'?'real':'demo'); }
+function updateSwitchBtn(){let label=document.getElementById('accNameLabel'); if(label) label.innerText = currentAccount==='demo' ? 'Demo Acc' : 'Real Acc'; let btn=document.getElementById('accSwitchBtn'); if(btn) btn.style.background = currentAccount==='demo' ? '#111' : '#00b96e'; let badge=document.getElementById('accLabel'); if(badge) badge.style.background = currentAccount==='demo' ? '#00b96e' : '#111';}
+function openDeposit(){if(!currentUser){alert('Please create account first');openSignup();return;}switchAccount('real');document.getElementById('depositModal').style.display='flex';let s=document.getElementById('depositStatus'); if(s) s.style.display='none'; let b=document.getElementById('depositBtn'); if(b){ b.disabled=false; b.innerText='Confirm Deposit'; }}
+let depositPoll=null;
+function showDepositStatus(msg,color){let s=document.getElementById('depositStatus');if(!s)return;s.style.display='block';s.innerText=msg;if(color)s.style.color=color;}
+function closeDeposit(){document.getElementById('depositModal').style.display='none';if(depositPoll){clearInterval(depositPoll);depositPoll=null;}let b=document.getElementById('depositBtn');if(b){b.disabled=false;b.innerText='Confirm Deposit';}}
+async function doDeposit(){
+  let amt=parseFloat(document.getElementById('depositAmount').value);
+  let phone=document.getElementById('depositPhone').value.replace(/\D/g,'');
+  if(phone.startsWith('0')) phone='254'+phone.slice(1);
+  if(phone.length===9) phone='254'+phone;
+  if(!amt||amt<=0){alert('Enter valid amount');return;}
+  if(!phone){alert('Enter phone number e.g. 0712345678');return;}
+  if(phone.length!==12||!phone.startsWith('254')){alert('Enter valid phone like 0712345678 or 254712345678');return;}
+  if(FB_SETTINGS.minDeposit && amt < FB_SETTINGS.minDeposit){alert('Min deposit is KES '+FB_SETTINGS.minDeposit);return;}
+  let btn=document.getElementById('depositBtn');
+  btn.disabled=true;btn.innerText='⏳ Sending STK Push...';
+  showDepositStatus('⏳ Sending STK Push to '+phone+'... Please wait...');
+  await new Promise(r=>setTimeout(r,50));
+  try{
+    let r=await fetch('/api/deposit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:phone,amount:amt})});
+    let text=await r.text();let data;
+    try{data=JSON.parse(text);}catch(e){showDepositStatus('Server error: '+text.slice(0,200));btn.disabled=false;btn.innerText='Confirm Deposit';return;}
+    if(!data.success){showDepositStatus('❌ '+(data.error||'Deposit failed'));btn.disabled=false;btn.innerText='Confirm Deposit';return;}
+    let checkoutId=data.checkoutRequestId||data.data?.checkoutRequestId||data.data?.CheckoutRequestID||data.CheckoutRequestID;
+    if(!checkoutId){showDepositStatus('✅ STK Push sent! Enter PIN. Refresh after payment.');btn.disabled=false;btn.innerText='Confirm Deposit';return;}
+    btn.innerText='⏳ Waiting for M-Pesa PIN...';
+    showDepositStatus('✅ STK Push sent to '+phone+'! Enter your M-Pesa PIN now. Waiting for payment...');
+    let tries=0;if(depositPoll)clearInterval(depositPoll);
+    depositPoll=setInterval(async()=>{
+      tries++;
+      showDepositStatus('⏳ Waiting for M-Pesa... ('+tries*2+'s) - Enter PIN on your phone');
+      if(tries>60){clearInterval(depositPoll);depositPoll=null;showDepositStatus('⏰ Still waiting... If you paid, refresh page. Balance will update.');btn.disabled=false;btn.innerText='Confirm Deposit';return;}
+      try{
+        let cr=await fetch('/api/check-deposit?id='+checkoutId);
+        let cd=await cr.json();
+        let status=(cd.data?.status||cd.status||'').toString().toLowerCase();
+        let resultCode=cd.data?.resultCode??cd.resultCode;
+        if(status==='success'||status==='completed'||resultCode===0){
+          clearInterval(depositPoll);depositPoll=null;
+          realBalance+=amt;fbAllowPush=true;updateBalance();
+          fbPushDeposit(amt,phone,checkoutId);
+          showDepositStatus('✅ Payment received! KES '+amt+' added!','#065f46');
+          btn.innerText='✅ Done';setTimeout(()=>{closeDeposit();},1500);
+        }else if(status==='failed'||status==='cancelled'||status==='timeout'){
+          clearInterval(depositPoll);depositPoll=null;
+          showDepositStatus('❌ Payment failed / cancelled. Try again.');
+          btn.disabled=false;btn.innerText='Confirm Deposit';
+        }
+      }catch(e){}
+    },2000);
+  }catch(e){showDepositStatus('Deposit failed: '+e.message);btn.disabled=false;btn.innerText='Confirm Deposit';}
+}
+function openWithdraw(){if(!currentUser){alert('Please create account first');openSignup();return;}switchAccount('real');document.getElementById('withdrawModal').style.display='flex';}
+function closeWithdraw(){document.getElementById('withdrawModal').style.display='none';}
+function doWithdraw(){let method=document.getElementById('withdrawMethod').value;if(!method){alert('Please select payment method');return;}let amt=parseFloat(document.getElementById('withdrawAmount').value);if(!amt||amt<=0){alert('Enter valid amount');return;}if(FB_SETTINGS.minWithdraw && amt < FB_SETTINGS.minWithdraw){alert('Min withdraw is KES '+FB_SETTINGS.minWithdraw);return;}if(amt>realBalance){alert('Not enough Real balance');return;}realBalance-=amt;fbAllowPush=true;updateBalance();fbPushWithdraw(amt);closeWithdraw();alert('Withdrawal successful! MPESA message will come in 3 seconds.');}
+function setStake(v,btn){document.getElementById('stakeAmount').value=v;document.querySelectorAll('.stakeRow button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');}
+function showTradePopup(win,dir,amount,entry,exit){let pop=document.getElementById('tradePopup');if(win){pop.style.background='#00b96e';pop.innerHTML='✅ WIN!<div class="bigAmt">'+dir+'<br>+'+fmt(amount)+'</div><small>Entry: '+(entry!=null?entry.toFixed(4):'-')+' → Exit: '+(exit!=null?exit.toFixed(4):'-')+'<br>Duration: 3s | Stake: '+fmt(document.getElementById('stakeAmount').value?parseFloat(document.getElementById('stakeAmount').value):amount)+'</small>';}else{pop.style.background='#f43f5e';pop.innerHTML='❌ LOSS!<div class="bigAmt">'+dir+'<br>-'+fmt(amount)+'</div><small>Entry: '+(entry!=null?entry.toFixed(4):'-')+' → Exit: '+(exit!=null?exit.toFixed(4):'-')+'<br>Duration: 3s | Stake: '+fmt(amount)+'</small>';}pop.style.color='white';pop.style.display='block';clearTimeout(pop._t);pop._t=setTimeout(()=>{pop.style.display='none';entryActive=false;entryResult=null;},4000);}
+function showWaitingPopup(dir,stake,left,entry){let pop=document.getElementById('tradePopup');pop.style.background='#111';pop.style.color='white';pop.innerHTML='⏳ '+dir+' '+fmt(stake)+'<div class="bigAmt">'+left+'s</div><small>Entry: '+(entry!=null?entry.toFixed(4):'-')+'<br>Waiting for result...</small>';pop.style.display='block';}
+function decideWin(_wr, mode, counter){
+  if(mode==='forceWin') return true;
+  if(mode==='forceLose') return false;
+  let wr=Math.max(0,Math.min(100,Number(_wr||0)));
+  if(wr<=0) return false;
+  if(wr>=100) return true;
+  let c = (counter!=null ? counter : tradeCount);
+  let posInCycle = c % 100;
+  let winsBefore = Math.floor(posInCycle * wr / 100);
+  let winsAfter = Math.floor((posInCycle + 1) * wr / 100);
+  return winsAfter > winsBefore;
+}
+function getMultiplier(mode){
+  let m = Number(FB_SETTINGS.multiplier!=null?FB_SETTINGS.multiplier:2.5);
+  if(isNaN(m)) m=2.5; if(m<1)m=1; if(m>5)m=5; return m;
+}
+function placeTrade(dir){
+  if(tradeInProgress) return;
+  if(!currentUser){alert('Create account first to trade');openSignup();return;}
+  let stake=parseFloat(document.getElementById('stakeAmount').value);
+  if(!stake||stake<=0){alert('Enter stake');return;}
+  if(stake>getBalance()){alert('Not enough balance: '+fmt(getBalance()));return;}
+  let isDemo = (currentAccount==='demo');
+  let _wr, _mode, mult, win;
+  if(isDemo){
+    _wr=85; _mode='global'; mult=getMultiplier();
+    win=decideWin(85,'global',demoTradeCount);
+    demoTradeCount++; if(win) demoWinCount++; saveDemoTradesLocal();
+  } else {
+    _wr=15; _mode='global';
+    if(FB_USER_WIN){_mode=FB_USER_WIN.winMode||'global';if(_mode==='forceWin')_wr=100;else if(_mode==='forceLose')_wr=0;else if(_mode==='custom')_wr=Number(FB_USER_WIN.winRate||15);else _wr=Number(FB_SETTINGS.winRate||15);}else _wr=Number(FB_SETTINGS.winRate||15);
+    mult=getMultiplier(_mode);
+    win=decideWin(_wr,_mode,tradeCount);
+    tradeCount++; if(win) winCount++; saveTradesLocal();
+  }
+  let profit=Math.round(stake*mult);
+  entryPrice=lastVal; entryDir=dir; entryActive=true; entryResult=null;
+  tradeInProgress=true;
+  let buyBtn=document.getElementById('buyBtn'); let sellBtn=document.getElementById('sellBtn');
+  if(buyBtn) buyBtn.disabled=true; if(sellBtn) sellBtn.disabled=true;
+  let r=document.getElementById('tradeResult');
+  r.style.color='#111'; r.innerText='⏳ '+dir+' '+fmt(stake)+' @ '+entryPrice.toFixed(4)+' running... 3s';
+  let left=3;
+  let durEl=document.getElementById('durationCount'); if(durEl) durEl.innerText='3';
+  showWaitingPopup(dir,stake,left,entryPrice);
+  if(tradeTimer) clearInterval(tradeTimer);
+  tradeTimer=setInterval(()=>{
+    left--;
+    if(durEl) durEl.innerText=String(Math.max(left,0));
+    if(left>0){ showWaitingPopup(dir,stake,left,entryPrice); r.innerText='⏳ '+dir+' '+fmt(stake)+' @ '+entryPrice.toFixed(4)+' running... '+left+'s'; return; }
+    clearInterval(tradeTimer); tradeTimer=null;
+    if(durEl) durEl.innerText='3';
+    tradeInProgress=false;
+    if(buyBtn) buyBtn.disabled=false; if(sellBtn) sellBtn.disabled=false;
+    let exitPrice=lastVal; entryResult=win?'win':'lose';
+    if(win){setBalance(getBalance()+profit);pnl+=profit;r.style.color='#00b96e';r.innerText='✅ WIN! '+dir+' +'+fmt(profit)+' (x'+mult+') Entry '+entryPrice.toFixed(4)+' → Exit '+exitPrice.toFixed(4);showTradePopup(true,dir,profit,entryPrice,exitPrice);}else{setBalance(getBalance()-stake);pnl-=stake;r.style.color='#f43f5e';r.innerText='❌ LOSS! '+dir+' -'+fmt(stake)+' Entry '+entryPrice.toFixed(4)+' → Exit '+exitPrice.toFixed(4);showTradePopup(false,dir,stake,entryPrice,exitPrice);}
+    document.getElementById('pnlText').innerText=pnl.toFixed(2);updateBalance();
+  },1000);
+}
+function changeTime(t,btnId){document.querySelectorAll('.timeBtns button').forEach(b=>b.classList.remove('active'));document.getElementById(btnId).classList.add('active');}
+['signupModal','loginModal','depositModal','withdrawModal'].forEach(id=>{let m=document.getElementById(id);if(m) m.addEventListener('click',function(e){ if(e.target===m) m.style.display='none'; });});
+document.addEventListener('click',function(e){let dd=document.getElementById('profileDropdown');if(dd && dd.style.display==='block' && !e.target.closest('.profileBtn') && !dd.contains(e.target)) dd.style.display='none';});
+let vexVel=0;
+function nextWaveValue(){
+  vexVel += (Math.random()-0.5)*0.9;
+  vexVel *= 0.82;
+  vexVel += -lastVal*0.07;
+  lastVal += vexVel;
+  if(Math.abs(vexVel)<0.12) vexVel += (Math.random()<0.5?-1:1)*0.22;
+  if(Math.random()<0.09){
+    lastVal += (Math.random()<0.5?-1:1)*(1.0+Math.random()*0.9);
+    vexVel += (Math.random()<0.5?-1:1)*0.3;
+  }
+  if(lastVal>3.0){lastVal=3.0; vexVel*=-0.4;}
+  if(lastVal<-3.0){lastVal=-3.0; vexVel*=-0.4;}
+  return lastVal;
+}
+function initWave(){ wavePoints=[]; lastVal=0.2; vexVel=0; for(let i=0;i<180;i++){ wavePoints.push(nextWaveValue()); } lastVal = wavePoints[wavePoints.length-1]; }
+function drawSmooth(ctx,left,right,valToY,closeToZero,zeroY){
+  let n=wavePoints.length, pts=[];
+  for(let i=0;i<n;i++) pts.push([left+(right-left)*i/(n-1), valToY(wavePoints[i])]);
+  ctx.beginPath(); ctx.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<n-1;i++){
+    let xc=(pts[i][0]+pts[i+1][0])/2;
+    let yc=(pts[i][1]+pts[i+1][1])/2;
+    ctx.quadraticCurveTo(pts[i][0],pts[i][1],xc,yc);
+  }
+  ctx.lineTo(pts[n-1][0],pts[n-1][1]);
+  if(closeToZero){ctx.lineTo(right,zeroY);ctx.lineTo(left,zeroY);ctx.closePath();}
+}
+function drawChart(){
+  let c=document.getElementById('chart');let ctx=c.getContext('2d');
+  let W=c.offsetWidth,H=c.offsetHeight;if(H<50)H=200;c.width=W*2;c.height=H*2;ctx.scale(2,2);
+  ctx.clearRect(0,0,W,H);ctx.fillStyle=isDark?'#0f0f0f':'white';ctx.fillRect(0,0,W,H);
+  let left=42,right=W-8;
+  let valToY=v=>{let min=-3.0,max=3.6;return 10+(max-v)/(max-min)*(H-20);};
+  let zeroY=valToY(0);
+  ctx.font='11px Arial';ctx.fillStyle=isDark?'#aaa':'#888';
+  if(!isDark){
+    [3.6,1.5,0,-1.5,-3.0].forEach(v=>{let y=valToY(v);ctx.fillText(v.toFixed(1),4,y+4);ctx.strokeStyle='#f5f5f5';ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);ctx.stroke();});
+    ctx.strokeStyle='#9ca3af';ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(left,zeroY);ctx.lineTo(right,zeroY);ctx.stroke();ctx.setLineDash([]);
+  } else {
+    [3.6,1.5,0,-1.5,-3.0].forEach(v=>{let y=valToY(v);ctx.fillText(v.toFixed(1),4,y+4);});
+    ctx.strokeStyle='rgba(255,255,255,0.15)';ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(left,zeroY);ctx.lineTo(right,zeroY);ctx.stroke();ctx.setLineDash([]);
+  }
+  lastVal=nextWaveValue();
+  wavePoints.push(lastVal);if(wavePoints.length>180)wavePoints.shift();
+  let topFill = isDark ? 'rgba(0,255,140,0.32)' : 'rgba(184,242,205,0.85)';
+  let botFill = isDark ? 'rgba(255,45,85,0.32)' : 'rgba(255,200,205,0.85)';
+  let topLine = isDark ? '#00ff88' : '#00b96e';
+  let botLine = isDark ? '#ff2d55' : '#f43f5e';
+  let lineW = isDark ? 2.8 : 2.2;
+  [true,false].forEach(isTop=>{
+    ctx.save();ctx.beginPath();
+    if(isTop)ctx.rect(left,0,right-left,zeroY);else ctx.rect(left,zeroY,right-left,H-zeroY);
+    ctx.clip();drawSmooth(ctx,left,right,valToY,true,zeroY);
+    ctx.fillStyle=isTop?topFill:botFill;ctx.fill();ctx.restore();
+  });
+  drawSmooth(ctx,left,right,valToY,false,zeroY);
+  ctx.strokeStyle=topLine;ctx.lineWidth=lineW;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+  ctx.save();ctx.beginPath();ctx.rect(left,zeroY,right-left,H-zeroY);ctx.clip();
+  drawSmooth(ctx,left,right,valToY,false,zeroY);
+  ctx.strokeStyle=botLine;ctx.lineWidth=lineW;ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+  ctx.restore();
+  if(entryActive && entryPrice!=null){
+    let ey=valToY(entryPrice);
+    let lineCol = entryResult==='win' ? '#00b96e' : entryResult==='lose' ? '#f43f5e' : (entryDir==='BUY' ? '#00b96e' : '#f43f5e');
+    ctx.save();
+    ctx.strokeStyle=lineCol; ctx.lineWidth=2; ctx.setLineDash([8,6]);
+    ctx.beginPath(); ctx.moveTo(left,ey); ctx.lineTo(right,ey); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=lineCol; ctx.font='bold 11px Arial';
+    let label = entryDir+' @ '+entryPrice.toFixed(4) + (tradeInProgress?' • LIVE':'');
+    let tw=ctx.measureText(label).width+12;
+    ctx.fillRect(right-tw, ey-10, tw, 18);
+    ctx.fillStyle='white'; ctx.fillText(label, right-tw+6, ey+3);
+    ctx.beginPath(); ctx.arc(left+4, ey, 5, 0, Math.PI*2); ctx.fillStyle=lineCol; ctx.fill(); ctx.fillStyle='white'; ctx.beginPath(); ctx.arc(left+4, ey, 2, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+  }
+  let lastX=right,lastY=valToY(lastVal);
+  ctx.fillStyle=lastVal>=0?topLine:botLine;ctx.beginPath();ctx.arc(lastX-2,lastY,6,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='white';ctx.beginPath();ctx.arc(lastX-2,lastY,2.5,0,Math.PI*2);ctx.fill();
+  let txt=lastVal.toFixed(4), pct=(lastVal*100).toFixed(2)+'%';
+  let col=lastVal>=0?'#00b96e':'#f43f5e', bg=lastVal>=0?'#d1fae5':'#ffe4e6';
+  document.getElementById('rateText').innerText=txt;document.getElementById('rateText').style.color=col;
+  let top=document.getElementById('topRate');top.innerText=txt;top.style.color=col;
+  let tp=document.getElementById('topPct');tp.innerText=pct;tp.style.background=bg;tp.style.color=col;
+}
+initWave();updateBalanceUIOnly();updateUIForLogin(false);updateSwitchBtn();drawChart();
+try{let sess=localStorage.getItem('maliwaves_session');if(sess && savedUser && sess===savedUser.contact){loginSuccess(savedUser);}}catch(e){}
+setInterval(drawChart,160);
+</script>
+</body>
+</html>
