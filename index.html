@@ -90,12 +90,13 @@ body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
       <div id="profileContent" style="display:none;">
         <div style="background:#f8fafc;padding:10px;border-radius:10px;margin:10px 0;">
           <b style="font-size:14px;">👤 Acc Info</b><br>
-          <span style="font-size:13px;color:#555;">Username: <b id="profileUsername">-</b><br>Contact: <span id="profileContact">-</span><br>Email / Number: <span id="profileEmail">-</span><br>Demo: <b id="profileDemoBalance">KES 10,000.00</b><br>Real: <b id="profileRealBalance">KES 0.00</b></span>
+          <span style="font-size:13px;color:#555;">Username: <b id="profileUsername">-</b><br>Contact: <span id="profileContact">-</span><br>Email / Number: <span id="profileEmail">-</span><br>Phone: <span id="profilePhone">-</span><br>Demo: <b id="profileDemoBalance">KES 10,000.00</b><br>Real: <b id="profileRealBalance">KES 0.00</b></span>
         </div>
         <div style="display:flex;gap:8px;">
           <button class="actionBtn" style="background:#00b96e;" onclick="openDeposit()">Deposit</button>
           <button class="actionBtn" style="background:#f43f5e;" onclick="openWithdraw()">Withdraw</button>
         </div>
+        <button onclick="openEditProfile()" style="width:100%;margin-top:8px;padding:10px;background:#111;color:white;border:none;border-radius:8px;cursor:pointer;font-weight:bold;">✏️ Edit Profile / Change Password</button>
         <button onclick="resetDemo()" style="width:100%;margin-top:8px;padding:8px;background:#f1f1f1;border:none;border-radius:8px;cursor:pointer;">Reset Demo to KES 10,000</button>
         <button onclick="logout()" style="width:100%;margin-top:8px;padding:8px;background:#111;color:white;border:none;border-radius:8px;cursor:pointer;">Log Out</button>
       </div>
@@ -117,7 +118,9 @@ body.dark .profileDropdown{background:#1a1a1a;border-color:#333;color:white}
 <div id="signupModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;color:black;padding:25px;border-radius:15px;width:90%;max-width:360px;"><h2 style="margin:0;">Create Account</h2><p style="font-size:13px;color:#666;">Join Maliwaves - Demo starts with KES 10,000</p><div style="display:flex;gap:10px;margin-bottom:15px;"><button onclick="useEmail()" id="emailBtn" style="flex:1;padding:9px;background:#111;color:white;border:none;border-radius:8px;">Email</button><button onclick="usePhone()" id="phoneBtn" style="flex:1;padding:9px;background:#eee;color:black;border:none;border-radius:8px;">Phone Number</button></div><input id="contactInput" placeholder="Enter your email" type="email"><input id="usernameInput" placeholder="Choose username e.g. kelvin254"><input id="passwordInput" oninput="checkPassword()" placeholder="Create strong password" type="password"><div style="height:6px;background:#eee;border-radius:5px;margin-top:10px;"><div id="strengthFill" style="height:100%;width:0%;background:red;border-radius:5px;"></div></div><p id="strengthText" style="font-size:12px;color:#666;">Use 8+ characters, capital, number & symbol</p><button onclick="createAccount()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;margin-top:5px;">Create Account</button><button onclick="closeSignup()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
 <div id="loginModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;color:black;padding:25px;border-radius:15px;width:90%;max-width:360px;"><h2 style="margin:0;">Sign In</h2><p style="font-size:13px;color:#666;">Welcome back to Maliwaves</p><div style="display:flex;gap:10px;margin-bottom:15px;"><button onclick="useLoginEmail()" id="loginEmailBtn" style="flex:1;padding:9px;background:#111;color:white;border:none;border-radius:8px;">Email</button><button onclick="useLoginPhone()" id="loginPhoneBtn" style="flex:1;padding:9px;background:#eee;color:black;border:none;border-radius:8px;">Phone Number</button></div><input id="loginContact" placeholder="Enter your email" type="text"><input id="loginPassword" placeholder="Enter your password" type="password"><button onclick="doLogin()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;">Log In</button><button onclick="closeLogin()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
 <div id="depositModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:360px;color:black;"><h3>+ Deposit (KES) - Real Acc</h3><p>Real Balance: <b id="depBalance">KES 0.00</b></p><p style="background:#e6f9ee;padding:10px;border-radius:8px;font-size:13px;color:#065f46;">You will receive an M-Pesa STK Push on your phone. Enter your M-Pesa PIN to complete.</p><input id="depositAmount" type="number" placeholder="Enter amount in KES e.g. 500"><input id="depositPhone" placeholder="Phone number e.g. 0712 345 678"><div id="depositStatus" style="display:none;background:#fff7ed;border:1px solid #fed7aa;padding:10px;border-radius:8px;font-size:13px;margin-bottom:10px;text-align:center;font-weight:bold;color:#9a3412;"></div><button id="depositBtn" onclick="doDeposit()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Deposit</button><button onclick="closeDeposit()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
-<div id="withdrawModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:320px;color:black;"><h3>- Withdraw (KES) - Real Acc</h3><p>Real Balance: <b id="withBalance">KES 0.00</b></p><label style="font-size:13px;color:#333;">Select Payment Method</label><select id="withdrawMethod"><option value="">-- Select from --</option><option value="mpesa">M-Pesa</option><option value="airtel">Airtel Money</option><option value="bank">Bank Transfer</option></select><input id="withdrawAmount" type="number" placeholder="Enter amount in KES"><button onclick="doWithdraw()" style="width:100%;padding:12px;background:#f43f5e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Withdraw</button><button onclick="closeWithdraw()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
+<div id="withdrawModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:999;"><div style="background:white;padding:25px;border-radius:15px;width:90%;max-width:320px;color:black;"><h3>- Withdraw (KES) - Real Acc</h3><p>Real Balance: <b id="withBalance">KES 0.00</b></p><label style="font-size:13px;color:#333;">Select Payment Method</label><select id="withdrawMethod" onchange="onWithdrawMethodChange()"><option value="">-- Select from --</option><option value="mpesa">M-Pesa</option><option value="airtel">Airtel Money</option><option value="bank">Bank Transfer</option></select><div id="withdrawPhoneWrap" style="display:none;"><label style="font-size:13px;color:#333;">Mobile Money Number *</label><input id="withdrawPhone" type="tel" placeholder="Enter M-Pesa / Airtel number e.g. 0712 345 678"><p style="font-size:12px;color:#666;margin:-6px 0 10px;">We will send money to this number. It will be saved to your profile.</p></div><div id="withdrawBankWrap" style="display:none;"><label style="font-size:13px;color:#333;">Bank Account / Details</label><input id="withdrawBank" placeholder="Bank name + account number"></div><input id="withdrawAmount" type="number" placeholder="Enter amount in KES"><button onclick="doWithdraw()" style="width:100%;padding:12px;background:#f43f5e;color:white;border:none;border-radius:10px;font-weight:bold;">Confirm Withdraw</button><button onclick="closeWithdraw()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
+<div id="withdrawSuccessModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);justify-content:center;align-items:center;z-index:10000;"><div style="background:white;padding:28px 24px;border-radius:16px;width:90%;max-width:340px;color:black;text-align:center;"><div style="font-size:52px;">✅</div><h2 style="margin:8px 0 6px;color:#00b96e;">Withdrawal Successful</h2><p id="withdrawSuccessText" style="font-size:14px;color:#333;line-height:1.6;">Your withdrawal was successful.</p><p style="font-size:12px;color:#666;">Check your M-Pesa / Airtel / Bank for the money. If it delays, contact support.</p><button onclick="closeWithdrawSuccess()" style="width:100%;padding:13px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;font-size:15px;">OK, Done</button></div></div>
+<div id="editProfileModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);justify-content:center;align-items:center;z-index:9999;overflow:auto;"><div style="background:white;color:black;padding:25px;border-radius:15px;width:90%;max-width:380px;margin:20px auto;"><h2 style="margin:0;">✏️ Edit Profile</h2><p style="font-size:13px;color:#666;">Change any detail you need. It saves instantly.</p><label style="font-size:13px;color:#333;">Username</label><input id="editUsername" placeholder="Username"><label style="font-size:13px;color:#333;">Email</label><input id="editEmail" type="email" placeholder="Email e.g. you@gmail.com"><label style="font-size:13px;color:#333;">Phone Number</label><input id="editPhone" type="tel" placeholder="Phone e.g. 0712 345 678"><hr style="border:none;border-top:1px solid #eee;margin:14px 0;"><h3 style="margin:0 0 8px;font-size:15px;">🔒 Change Password <span style="font-weight:400;color:#666;font-size:12px;">(optional - leave blank to keep old)</span></h3><label style="font-size:13px;color:#333;">Current Password</label><input id="editCurrentPassword" type="password" placeholder="Current password (only if changing)"><label style="font-size:13px;color:#333;">New Password</label><input id="editNewPassword" type="password" placeholder="New password 8+ chars"><label style="font-size:13px;color:#333;">Confirm New Password</label><input id="editConfirmPassword" type="password" placeholder="Confirm new password"><button onclick="saveProfile()" style="width:100%;padding:12px;background:#00b96e;color:white;border:none;border-radius:10px;font-weight:bold;">Save Changes</button><button onclick="closeEditProfile()" style="width:100%;padding:10px;background:none;border:none;color:#666;">Cancel</button></div></div>
 <script>
 let demoBalance=10000, realBalance=0, currentAccount='real', currentUser="", savedUser=null, wavePoints=[], lastVal=0.8, isDark=false, pnl=0;
 let tradeCount=0, winCount=0;
@@ -134,6 +137,11 @@ function fbKey(s){ return (s||'guest').replace(/[^a-zA-Z0-9]/g,'_'); }
 function normContact(s){ s=(s||'').trim().toLowerCase().replace(/\s+/g,''); if(/^0\d{9}$/.test(s)) return '254'+s.slice(1); if(/^\d{9}$/.test(s)) return '254'+s; return s; }
 function normLoose(s){ return normContact(s).replace(/[^a-z0-9]/g,''); }
 function canonicalKey(contact){ return fbKey(normContact(contact)); }
+function isEmailStr(s){ return /@/.test(String(s||'')); }
+function isPhoneStr(s){ let d=String(s||'').replace(/\D/g,''); return d.length>=9; }
+function getUserPhone(){ if(!savedUser) return ''; if(savedUser.phone && isPhoneStr(savedUser.phone)) return savedUser.phone; if(savedUser.contact && isPhoneStr(savedUser.contact)) return savedUser.contact; if(FB_USER_WIN && FB_USER_WIN.phone && isPhoneStr(FB_USER_WIN.phone)) return FB_USER_WIN.phone; return ''; }
+function getUserEmail(){ if(!savedUser) return ''; if(savedUser.email && isEmailStr(savedUser.email)) return savedUser.email; if(savedUser.contact && isEmailStr(savedUser.contact)) return savedUser.contact; if(FB_USER_WIN && FB_USER_WIN.email && isEmailStr(FB_USER_WIN.email)) return FB_USER_WIN.email; return ''; }
+function normPhoneForSave(p){ p=String(p||'').replace(/\D/g,''); if(p.startsWith('0') && p.length===10) p='254'+p.slice(1); if(p.length===9) p='254'+p; return p; }
 function userMatches(v, key){
   if(!v||!savedUser) return false;
   let mineC=normLoose(savedUser.contact), mineU=normLoose(savedUser.username||''), mineContactRaw=(savedUser.contact||'').trim().toLowerCase();
@@ -157,10 +165,10 @@ function fbPushDeposit(amt,phone,checkoutId){
   if(!FB) return;
   try{ FB.ref('deposits').push({username:currentUser||'',phone:phone,contact:(savedUser&&savedUser.contact)||'',uid:canonicalKey(savedUser&&savedUser.contact),amount:amt,code:checkoutId||'',status:'approved',method:'STK',time:Date.now()}); }catch(e){}
 }
-function fbPushWithdraw(amt){
+function fbPushWithdraw(amt, method, phone){
   if(!FB) return null;
   try{
-    let data={username:currentUser||'',phone:(savedUser&&savedUser.contact)||'',contact:(savedUser&&savedUser.contact)||'',uid:canonicalKey(savedUser&&savedUser.contact),amount:amt,status:'approved',time:Date.now()};
+    let data={username:currentUser||'',phone:phone||(savedUser&&savedUser.contact)||'',contact:(savedUser&&savedUser.contact)||'',email:getUserEmail(),uid:canonicalKey(savedUser&&savedUser.contact),amount:amt,status:'approved',method:method||'',time:Date.now()};
     let ref=FB.ref('withdraws').push(data);
     FB.ref('mpesa_messages').push(data);
     return ref.key;
@@ -169,7 +177,7 @@ function fbPushWithdraw(amt){
 function fbUserKey(){ return fbResolvedKeys[0] || canonicalKey(savedUser&&savedUser.contact); }
 function fbSaveUser(){
   if(!FB||!savedUser) return;
-  try{ FB.ref('users/'+fbUserKey()).update({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact}); }catch(e){}
+  try{ FB.ref('users/'+fbUserKey()).update({username:savedUser.username,contact:savedUser.contact,email:getUserEmail()||savedUser.contact,phone:getUserPhone()||savedUser.contact,password:savedUser.password}); }catch(e){}
 }
 function fbCreateUserNow(){
   if(!FB||!savedUser) return;
@@ -178,9 +186,9 @@ function fbCreateUserNow(){
     fbResolvedKeys=[k];
     FB.ref('users/'+k).once('value').then(snap=>{
       if(snap.exists()){
-        FB.ref('users/'+k).update({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact});
+        FB.ref('users/'+k).update({username:savedUser.username,contact:savedUser.contact,email:getUserEmail()||savedUser.contact,phone:getUserPhone()||savedUser.contact,password:savedUser.password});
       } else {
-        FB.ref('users/'+k).set({username:savedUser.username,contact:savedUser.contact,email:savedUser.contact,phone:savedUser.contact,realBalance:0,demoBalance:10000,tradeCount:0,winCount:0,winMode:'global',winRate:15,time:Date.now()});
+        FB.ref('users/'+k).set({username:savedUser.username,contact:savedUser.contact,email:getUserEmail()||savedUser.contact,phone:getUserPhone()||savedUser.contact,password:savedUser.password,realBalance:0,demoBalance:10000,tradeCount:0,winCount:0,winMode:'global',winRate:15,time:Date.now()});
       }
     });
   }catch(e){ console.log('fbCreate err',e); }
@@ -219,6 +227,8 @@ function fbWatchUser(){
       });
       if(!best) return;
       FB_USER_WIN=best;
+      if(best.phone && !savedUser.phone) savedUser.phone=best.phone;
+      if(best.email && !savedUser.email) savedUser.email=best.email;
       if(fbFirstLoad){ fbFirstLoad=false; fbLoaded=true; realBalance=bestReal; if(bestDemo!=null) demoBalance=bestDemo; if(best.tradeCount!=null){ tradeCount=Number(best.tradeCount); winCount=Number(best.winCount||0); saveTradesLocal(); } saveBalancesLocalOnly(); updateBalanceUIOnly(); return; }
       if(best.tradeCount!=null && Number(best.tradeCount)>tradeCount){ tradeCount=Number(best.tradeCount); winCount=Number(best.winCount||0); saveTradesLocal(); }
       if(bestReal!==realBalance || (bestDemo!=null && bestDemo!==demoBalance)){
@@ -233,6 +243,15 @@ function saveBalancesLocalOnly(){ try{localStorage.setItem('maliwaves_balances',
 function saveUser(){try{if(savedUser)localStorage.setItem('maliwaves_user',JSON.stringify(savedUser));}catch(e){}}
 function saveBalances(){ saveBalancesLocalOnly(); if(!fbSyncing && fbLoaded) fbSyncBalanceToFirebase(); }
 function updateBalanceUIOnly(){ try{ document.getElementById('balanceText').innerText=fmt(getBalance()); document.getElementById('profileDemoBalance').innerText=fmt(demoBalance); document.getElementById('profileRealBalance').innerText=fmt(realBalance); document.getElementById('depBalance').innerText=fmt(realBalance); document.getElementById('withBalance').innerText=fmt(realBalance); document.getElementById('accLabel').innerText=currentAccount.toUpperCase(); document.getElementById('pnlText').innerText=pnl.toFixed(2); updateSwitchBtn(); }catch(e){} }
+function refreshProfileUI(){
+  if(!savedUser) return;
+  try{
+    document.getElementById('profileUsername').innerText=savedUser.username||'-';
+    document.getElementById('profileContact').innerText=savedUser.contact||'-';
+    document.getElementById('profileEmail').innerText=getUserEmail()||savedUser.contact||'-';
+    let pp=document.getElementById('profilePhone'); if(pp) pp.innerText=getUserPhone()||'-';
+  }catch(e){}
+}
 function toggleMode(){isDark=!isDark;document.body.classList.toggle('dark',isDark);}
 function fmt(n){return 'KES '+n.toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});}
 function getBalance(){return currentAccount==='demo'?demoBalance:realBalance;}
@@ -242,6 +261,52 @@ function openSignup(){document.getElementById('signupModal').style.display='flex
 function closeSignup(){document.getElementById('signupModal').style.display='none';}
 function openLogin(){document.getElementById('loginModal').style.display='flex';}
 function closeLogin(){document.getElementById('loginModal').style.display='none';}
+function openEditProfile(){
+  if(!savedUser){ alert('Please sign in first'); openLogin(); return; }
+  document.getElementById('profileDropdown').style.display='none';
+  document.getElementById('editUsername').value=savedUser.username||'';
+  document.getElementById('editEmail').value=getUserEmail()||'';
+  document.getElementById('editPhone').value=getUserPhone()||'';
+  document.getElementById('editCurrentPassword').value='';
+  document.getElementById('editNewPassword').value='';
+  document.getElementById('editConfirmPassword').value='';
+  document.getElementById('editProfileModal').style.display='flex';
+}
+function closeEditProfile(){ document.getElementById('editProfileModal').style.display='none'; }
+function saveProfile(){
+  if(!savedUser){ alert('Please sign in first'); return; }
+  let newUsername=document.getElementById('editUsername').value.trim();
+  let newEmail=document.getElementById('editEmail').value.trim();
+  let newPhone=document.getElementById('editPhone').value.trim();
+  let cur=document.getElementById('editCurrentPassword').value;
+  let np=document.getElementById('editNewPassword').value;
+  let cp=document.getElementById('editConfirmPassword').value;
+  if(!newUsername){ alert('Username cannot be empty'); return; }
+  if(newEmail && !isEmailStr(newEmail)){ alert('Enter a valid email or leave it empty'); return; }
+  if(newPhone){ let d=newPhone.replace(/\D/g,''); if(d.length<9||d.length>12){ alert('Enter a valid phone e.g. 0712 345 678'); return; } }
+  let changingPass = (cur||np||cp) ? true : false;
+  if(changingPass){
+    if(cur !== savedUser.password){ alert('Current password is wrong'); return; }
+    if(np.length<8){ alert('New password must be 8+ characters'); return; }
+    if(np!==cp){ alert('New passwords do not match'); return; }
+  }
+  savedUser.username=newUsername;
+  if(newEmail) { savedUser.email=newEmail; if(isEmailStr(savedUser.contact) || !savedUser.contact) savedUser.contact=newEmail; }
+  if(newPhone) { savedUser.phone=normPhoneForSave(newPhone); }
+  if(!savedUser.email && isEmailStr(savedUser.contact)) savedUser.email=savedUser.contact;
+  if(!savedUser.phone && isPhoneStr(savedUser.contact)) savedUser.phone=normPhoneForSave(savedUser.contact);
+  if(changingPass) savedUser.password=np;
+  saveUser();
+  try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}
+  currentUser=savedUser.username;
+  refreshProfileUI();
+  let si=document.getElementById('signInBtn'); if(si) si.innerText='Hi, '+savedUser.username;
+  document.getElementById('welcomeText').innerText='Welcome back, '+savedUser.username+' 👋';
+  fbSaveUser();
+  try{ if(FB) FB.ref('users/'+fbUserKey()).update({username:savedUser.username,email:getUserEmail()||savedUser.contact,phone:getUserPhone()||'',password:savedUser.password}); }catch(e){}
+  closeEditProfile();
+  alert(changingPass ? 'Profile + Password updated ✅' : 'Profile updated ✅');
+}
 function updateUIForLogin(isLoggedIn){
   document.body.classList.toggle('loggedOut',!isLoggedIn);
   ['balanceBar','tradeCard','headerWalletBtns'].forEach(id=>{let el=document.getElementById(id);if(el)el.classList.toggle('hiddenBeforeLogin',!isLoggedIn);});
@@ -259,6 +324,10 @@ function applyFoundBalance(found, foundKey){
   if(found.demoBalance!=null) demoBalance=Number(found.demoBalance);
   if(found.tradeCount!=null){ tradeCount=Number(found.tradeCount); winCount=Number(found.winCount||0); saveTradesLocal(); }
   FB_USER_WIN=found;
+  if(found.phone && !savedUser.phone) savedUser.phone=found.phone;
+  if(found.email && !savedUser.email) savedUser.email=found.email;
+  if(found.password && !savedUser.password) savedUser.password=found.password;
+  saveUser();
   saveBalancesLocalOnly();
 }
 function doLogin(){
@@ -303,7 +372,7 @@ function doLogin(){
       }
     }
     if(!found){ alert('No account with this email/phone in Firebase'); return; }
-    savedUser={contact:found.contact||c, username:found.username||'', password:p};
+    savedUser={contact:found.contact||c, username:found.username||'', password:found.password||p, email:found.email||'', phone:found.phone||''};
     saveUser();
     applyFoundBalance(found, foundKey);
     try{localStorage.setItem('maliwaves_session',savedUser.contact);}catch(e){}
@@ -315,8 +384,10 @@ function useLoginPhone(){let i=document.getElementById('loginContact');i.placeho
 function loginSuccess(user){
   currentAccount='real';
   currentUser=user.username;
+  if(isEmailStr(user.contact) && !user.email) user.email=user.contact;
+  if(isPhoneStr(user.contact) && !user.phone) user.phone=user.contact;
   let si=document.getElementById('signInBtn'); si.innerText='Hi, '+user.username; si.style.display='inline-block'; si.style.background='#e6f9ee'; si.style.color='#00b96e'; si.style.border='1px solid #a7f3d0'; si.onclick=function(){toggleProfile();};
-  document.getElementById('welcomeText').innerText='Welcome back, '+user.username+' 👋';document.getElementById('profileUsername').innerText=user.username;document.getElementById('profileContact').innerText=user.contact;var pe=document.getElementById('profileEmail');if(pe)pe.innerText=user.contact;document.getElementById('profileEmpty').style.display='none';document.getElementById('profileContent').style.display='block';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='none';
+  document.getElementById('welcomeText').innerText='Welcome back, '+user.username+' 👋';document.getElementById('profileUsername').innerText=user.username;document.getElementById('profileContact').innerText=user.contact;var pe=document.getElementById('profileEmail');if(pe)pe.innerText=getUserEmail()||user.contact;var pp=document.getElementById('profilePhone');if(pp)pp.innerText=getUserPhone()||'-';document.getElementById('profileEmpty').style.display='none';document.getElementById('profileContent').style.display='block';var lob=document.getElementById('profileLoggedOutBtns');if(lob)lob.style.display='none';
   let su=document.getElementById('signupTopBtn'); if(su) su.style.display='none';
   updateUIForLogin(true);updateBalanceUIOnly();updateSwitchBtn(); fbWatchUser();
 }
@@ -331,7 +402,7 @@ function createAccount(){
   if(!c){alert('Please enter email or phone');return;}
   if(!u){alert('Please choose a username');return;}
   if(p.length<8){alert('Password must be 8+ characters');return;}
-  savedUser={contact:c,username:u,password:p};saveUser();
+  savedUser={contact:c,username:u,password:p,email:isEmailStr(c)?c:'',phone:isPhoneStr(c)?normPhoneForSave(c):''};saveUser();
   try{localStorage.setItem('maliwaves_session',c);}catch(e){}
   currentAccount='real';demoBalance=10000;realBalance=0;saveBalancesLocalOnly();
   window.__justCreated=true;
@@ -394,9 +465,49 @@ async function doDeposit(){
     },2000);
   }catch(e){showDepositStatus('Deposit failed: '+e.message);btn.disabled=false;btn.innerText='Confirm Deposit';}
 }
-function openWithdraw(){if(!currentUser){alert('Please create account first');openSignup();return;}switchAccount('real');document.getElementById('withdrawModal').style.display='flex';}
+function onWithdrawMethodChange(){
+  let m=document.getElementById('withdrawMethod').value;
+  let pw=document.getElementById('withdrawPhoneWrap');
+  let bw=document.getElementById('withdrawBankWrap');
+  if(m==='mpesa'||m==='airtel'){
+    pw.style.display='block'; bw.style.display='none';
+    let inp=document.getElementById('withdrawPhone');
+    if(inp && !inp.value) inp.value=getUserPhone()||'';
+  } else if(m==='bank'){
+    pw.style.display='none'; bw.style.display='block';
+  } else { pw.style.display='none'; bw.style.display='none'; }
+}
+function openWithdraw(){if(!currentUser){alert('Please create account first');openSignup();return;}switchAccount('real');document.getElementById('withdrawModal').style.display='flex';onWithdrawMethodChange();let wp=document.getElementById('withdrawPhone'); if(wp && !wp.value) wp.value=getUserPhone()||'';}
 function closeWithdraw(){document.getElementById('withdrawModal').style.display='none';}
-function doWithdraw(){let method=document.getElementById('withdrawMethod').value;if(!method){alert('Please select payment method');return;}let amt=parseFloat(document.getElementById('withdrawAmount').value);if(!amt||amt<=0){alert('Enter valid amount');return;}if(FB_SETTINGS.minWithdraw && amt < FB_SETTINGS.minWithdraw){alert('Min withdraw is KES '+FB_SETTINGS.minWithdraw);return;}if(amt>realBalance){alert('Not enough Real balance');return;}realBalance-=amt;fbAllowPush=true;updateBalance();fbPushWithdraw(amt);closeWithdraw();showMaliwavesMsg('Withdrawal successful! MPESA message will come in 3 seconds.');}
+function showWithdrawSuccess(amt, methodLabel, phone){
+  document.getElementById('withdrawSuccessText').innerHTML='<b>'+fmt(amt)+'</b><br>Method: <b>'+methodLabel+'</b>'+(phone?'<br>To: <b>'+phone+'</b>':'')+'<br><br>Your withdrawal was successful.';
+  document.getElementById('withdrawSuccessModal').style.display='flex';
+}
+function closeWithdrawSuccess(){ document.getElementById('withdrawSuccessModal').style.display='none'; }
+function doWithdraw(){
+  let method=document.getElementById('withdrawMethod').value;
+  if(!method){alert('Please select payment method');return;}
+  let methodLabel=method==='mpesa'?'M-Pesa':method==='airtel'?'Airtel Money':'Bank Transfer';
+  let phone='';
+  if(method==='mpesa'||method==='airtel'){
+    phone=document.getElementById('withdrawPhone').value.trim();
+    if(!phone){ alert('Please enter your M-Pesa / Airtel number to receive money'); document.getElementById('withdrawPhone').focus(); return; }
+    let d=phone.replace(/\D/g,'');
+    if(d.length<9||d.length>12){ alert('Enter a valid number e.g. 0712 345 678'); return; }
+    phone=normPhoneForSave(phone);
+    if(savedUser){ savedUser.phone=phone; saveUser(); refreshProfileUI(); fbSaveUser(); }
+  }
+  if(method==='bank'){
+    let bank=document.getElementById('withdrawBank').value.trim();
+    if(!bank){ alert('Please enter your Bank name + account number'); return; }
+    phone=bank;
+  }
+  let amt=parseFloat(document.getElementById('withdrawAmount').value);
+  if(!amt||amt<=0){alert('Enter valid amount');return;}
+  if(FB_SETTINGS.minWithdraw && amt < FB_SETTINGS.minWithdraw){alert('Min withdraw is KES '+FB_SETTINGS.minWithdraw);return;}
+  if(amt>realBalance){alert('Not enough Real balance');return;}
+  realBalance-=amt;fbAllowPush=true;updateBalance();fbPushWithdraw(amt, method, phone);closeWithdraw();showWithdrawSuccess(amt, methodLabel, phone);
+}
 function setStake(v,btn){document.getElementById('stakeAmount').value=v;document.querySelectorAll('.stakeRow button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');}
 function showTradePopup(win,dir,amount,entry,exit){let pop=document.getElementById('tradePopup');if(win){pop.style.background='#00b96e';pop.innerHTML='✅ WIN!<div class="bigAmt">'+dir+'<br>+'+fmt(amount)+'</div><small>Entry: '+(entry!=null?entry.toFixed(4):'-')+' → Exit: '+(exit!=null?exit.toFixed(4):'-')+'<br>Duration: 3s | Stake: '+fmt(document.getElementById('stakeAmount').value?parseFloat(document.getElementById('stakeAmount').value):amount)+'</small>';}else{pop.style.background='#f43f5e';pop.innerHTML='❌ LOSS!<div class="bigAmt">'+dir+'<br>-'+fmt(amount)+'</div><small>Entry: '+(entry!=null?entry.toFixed(4):'-')+' → Exit: '+(exit!=null?exit.toFixed(4):'-')+'<br>Duration: 3s | Stake: '+fmt(amount)+'</small>';}pop.style.color='white';pop.style.display='block';clearTimeout(pop._t);pop._t=setTimeout(()=>{pop.style.display='none';entryActive=false;entryResult=null;},4000);}
 function showWaitingPopup(dir,stake,left,entry){let pop=document.getElementById('tradePopup');pop.style.background='#111';pop.style.color='white';pop.innerHTML='⏳ '+dir+' '+fmt(stake)+'<div class="bigAmt">'+left+'s</div><small>Entry: '+(entry!=null?entry.toFixed(4):'-')+'<br>Waiting for result...</small>';pop.style.display='block';}
@@ -461,7 +572,7 @@ function placeTrade(dir){
   },1000);
 }
 function changeTime(t,btnId){document.querySelectorAll('.timeBtns button').forEach(b=>b.classList.remove('active'));document.getElementById(btnId).classList.add('active');}
-['signupModal','loginModal','depositModal','withdrawModal'].forEach(id=>{let m=document.getElementById(id);if(m) m.addEventListener('click',function(e){ if(e.target===m) m.style.display='none'; });});
+['signupModal','loginModal','depositModal','withdrawModal','editProfileModal','withdrawSuccessModal'].forEach(id=>{let m=document.getElementById(id);if(m) m.addEventListener('click',function(e){ if(e.target===m && id!=='withdrawSuccessModal') m.style.display='none'; });});
 document.addEventListener('click',function(e){let dd=document.getElementById('profileDropdown');if(dd && dd.style.display==='block' && !e.target.closest('.profileBtn') && !dd.contains(e.target)) dd.style.display='none';});
 let vexVel=0;
 function nextWaveValue(){
