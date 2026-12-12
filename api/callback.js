@@ -20,6 +20,14 @@ export default async function handler(req, res) {
         const j = await r.json(); return j.result ? JSON.parse(j.result) : null;
       };
       const existing = (checkoutRequestId ? await get('pay_' + checkoutRequestId) : null) || (reference ? await get('pay_' + reference) : null) || {};
+      // === FIXED - Duplicate guard: if already success, NEVER overwrite with failed/duplicate ===
+      if (existing.status === 'success') {
+        return res.status(200).json({ ok: true, duplicate: true, already: 'success' });
+      }
+      // If this callback is failed but we already have a success in the other key, ignore it
+      if (!isSuccess && existing.status === 'success') {
+        return res.status(200).json({ ok: true, duplicate: true });
+      }
       const obj = { ...existing, status: isSuccess ? 'success' : 'failed', checkoutRequestId: checkoutRequestId || existing.checkoutRequestId, reference: reference || existing.reference, phone: existing.phone, amount: existing.amount, at: Date.now(), raw: body };
       if (obj.checkoutRequestId) await save('pay_' + obj.checkoutRequestId, obj);
       if (obj.reference) await save('pay_' + obj.reference, obj);
