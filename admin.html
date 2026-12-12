@@ -26,7 +26,7 @@ Multiplier (1-5) <input id="multiplier" type="number" value="1" min="1" max="5" 
 <p id="connStatus" style="font-size:12px;color:#fde68a;">Connecting...</p></div>
 <div class="card"><h3>👥 All Users (<span id="uCount">0</span>) - Scroll →</h3><div id="users" class="usersRow"></div></div>
 <div class="card"><h3>💰 Deposits</h3><div id="deps"></div></div>
-<div class="card"><h3>🏧 Withdraws</h3><div id="withs"></div></div>
+<div class="card"><h3>🏧 Withdraws - PENDING ONLY - Send ONCE per Ref</h3><div id="withs"></div></div>
 </div>
 <script>
 const ADMIN_UID = "2pMUcZaQ53c8kthODHNL5edqRjF3";
@@ -102,7 +102,7 @@ Real: <input id="bal_${k}" value="${u.realBalance||0}" style="width:80px"><butto
 <button onclick="addBal('${k}',100)">+100</button> <button onclick="addBal('${k}',500)">+500</button> <button onclick="addBal('${k}',1000)">+1000</button> <button onclick="addBal('${k}',-100)" style="background:#f97316">-100</button><br>
 <select id="mode_${k}"><option value="global" ${mode=='global'?'selected':''}>Use Global (15% Win)</option><option value="forceWin" ${mode=='forceWin'?'selected':''}>🔥 FORCE WIN</option><option value="forceLose" ${mode=='forceLose'?'selected':''}>💀 FORCE LOSE</option><option value="custom" ${mode=='custom'?'selected':''}>Custom %</option></select><br>Custom %: <input id="wr_${k}" type="number" value="${wr}" placeholder="e.g 80" style="width:70px"> Mult (1-5): <input id="mult_${k}" type="number" min="1" max="5" step="0.1" value="${mult}" placeholder="1" style="width:60px"><br><button onclick="setWin('${k}')">Save Win + Mult</button></div>`; } document.getElementById('users').innerHTML=h||'No users yet - ask someone to create a NEW account'; }, e=>{ showConn('❌ Users read FAILED: '+e.message, '#fca5a5'); });
 db.ref('deposits').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username||''} ${d[k].phone||''} - ${d[k].amount} - Code:${d[k].code||''} - ${d[k].status||''} <button onclick="approveDep('${k}','${d[k].uid||''}','${d[k].contact||''}',${d[k].amount})">Approve</button></div>`; } document.getElementById('deps').innerHTML=h||'No deposits'; }, e=>{ document.getElementById('deps').innerHTML='❌ Deposits read FAILED: '+e.message; showConn('❌ Deposits read FAILED: '+e.message, '#fca5a5'); });
-db.ref('withdraws').on('value',s=>{ const d=s.val()||{}; let h=''; for(let k in d){ h+=`<div class="card">${d[k].username||''} ${d[k].phone||''} - ${d[k].amount} - ${d[k].status||''} <button onclick="approveWith('${k}','${d[k].uid||''}','${d[k].contact||''}',${d[k].amount})">Approve & Deduct</button></div>`; } document.getElementById('withs').innerHTML=h||'No withdraws'; }, e=>{ document.getElementById('withs').innerHTML='❌ Withdraws read FAILED: '+e.message; showConn('❌ Withdraws read FAILED: '+e.message, '#fca5a5'); });
+db.ref('withdraws').on('value',s=>{ const d=s.val()||{}; let h=''; let keys=Object.keys(d).sort((a,b)=>(d[a].time||0)-(d[b].time||0)); for(let k of keys){ let w=d[k]; let st=(w.status||'pending'); if(st==='sent'||st==='success') continue; let showStatus=(st==='approved'?'pending - OLD, send once then mark sent':st); h+=`<div class="card">${w.username||''} ${w.phone||''} - KES ${w.amount} - Ref: <b>${w.ref||k}</b> - ${showStatus} - ${w.method||''} <button id="btnW_${k}" onclick="approveWith('${k}','${w.uid||''}','${w.contact||''}',${w.amount})">✅ Mark SENT - Do NOT deduct again</button><br><span class="small">Balance ALREADY deducted in Main Site. Only send M-Pesa ONCE, then click this button.</span></div>`; } document.getElementById('withs').innerHTML=h||'No pending withdraws ✅'; }, e=>{ document.getElementById('withs').innerHTML='❌ Withdraws read FAILED: '+e.message; showConn('❌ Withdraws read FAILED: '+e.message, '#fca5a5'); });
 }
 function saveSettings(){ if(!isAdmin) return; let m=Number(document.getElementById('multiplier').value||1); if(m<1)m=1; if(m>5)m=5; db.ref('settings').set({minDeposit:Number(document.getElementById('minDep').value), minWithdraw:Number(document.getElementById('minWith').value), minStake:Number(document.getElementById('minStake').value), winRate:Number(document.getElementById('winRate').value), multiplier:m, siteOn:document.getElementById('siteOn').checked}).then(()=>{alert('Saved for ALL users! Global Win = '+document.getElementById('winRate').value+'% | Multiplier x'+m);}).catch(e=>{alert('Save FAILED: '+e.message);}); }
 async function setBal(k){ if(!isAdmin) return; const v=Number(document.getElementById('bal_'+k).value); try{ const keys = await findDuplicateKeys(k); const ups = keys.map(key=> db.ref('users/'+key).update({realBalance:v, balance:v, lastAdminCredit: Date.now()})); await Promise.all(ups); alert('Updated to '+v+' on '+keys.length+' record(s)'); }catch(e){ alert('FAILED: '+e.message); } }
@@ -122,13 +122,19 @@ async function approveDep(k,uid,contact,amt){
 }
 async function approveWith(k,uid,contact,amt){
   if(!isAdmin) return;
+  let btn=document.getElementById('btnW_'+k);
+  if(btn){ btn.disabled=true; btn.innerText='⏳ Marking SENT...'; }
   try{
-    let keys=[];
-    if(uid) keys = await findDuplicateKeys(uid);
-    if(keys.length===0 && contact){
-      const snap = await db.ref('users').once('value'); const all=snap.val()||{}; for(let key in all){ if(normLoose(all[key].contact||all[key].phone||"")===normLoose(contact)) keys.push(key); }
+    let snap=await db.ref('withdraws/'+k).once('value');
+    let w=snap.val();
+    if(!w){ alert('Not found'); return; }
+    if(w.status==='sent'||w.status==='success'){ alert('Already SENT - do NOT send again! Ref: '+(w.ref||k)); return; }
+    if(!confirm('Did you ALREADY send KES '+amt+' via M-Pesa to '+(w.phone||'')+' ?\nRef: '+(w.ref||k)+'\n\nClick OK only if you SENT it. This will hide it so you cannot send twice.')){
+      if(btn){ btn.disabled=false; btn.innerText='✅ Mark SENT - Do NOT deduct again'; }
+      return;
     }
-    await db.ref('withdraws/'+k).update({status:'approved'}); alert('Withdraw approved');
-  }catch(e){ alert('FAILED: '+e.message); }
+    await db.ref('withdraws/'+k).update({status:'sent', sentAt:Date.now()});
+    alert('Marked SENT ✅ Ref: '+(w.ref||k)+' - Will NOT show again. DO NOT deduct balance - already deducted.');
+  }catch(e){ alert('FAILED: '+e.message); if(btn){ btn.disabled=false; btn.innerText='✅ Mark SENT - Do NOT deduct again'; } }
 }
 </script></body></html>
